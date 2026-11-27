@@ -30,7 +30,7 @@ Está diseñado para gestionar sitios web dinámicos, periódicos digitales o bl
 - **Server-Side Rendering (SSR)**: Generación del código HTML semántico completo en el servidor mediante Node.js en la primera visita (`curl` friendly para buscadores).
 - **Core Web Vitals (CLS = 0.0)**: Navegación SPA interna sin recargas duras ni saltos de pantalla gracias a transiciones de opacidad puras (`.smooth-fade`) y contenedores fijados (`min-h`).
 - **SEO Automático**: Metadatos `OpenGraph`, `Twitter Cards` y microdatos `JSON-LD` (Schema.org) generados dinámicamente mediante `SeoService`.
-- **Generador de Sitemap XML**: Creación automática diaria del mapa del sitio en `/sitemap.xml`.
+- **Generador Reactivo de Sitemap XML**: Actualización automática en tiempo real de `/sitemap.xml` ante cambios en páginas, categorías, artículos, descargas y autopublicaciones programadas (con respaldo diario y aislamiento en entorno de tests).
 - **Payload Optimizado**: El atributo `data-page` oculta las rutas de administración (`ziggy: null`) y datos sensibles en peticiones públicas, reduciendo la carga hasta un 80%.
 
 ### 🎨 2. Interfaz de Usuario y Sistema de Diseño (PrimeVue v4)
@@ -188,7 +188,7 @@ PASS  Tests\Feature\SecurityHeadersTest
 PASS  Tests\Feature\PublicResponseCacheTest
 PASS  Tests\Feature\SeoCanonicalAndDuplicateUrlsTest
 ...
-Tests:    248 passed (1231 assertions)
+Tests:    249 passed (1236 assertions)
 Duration: ~12s
 ```
 

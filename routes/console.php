@@ -21,10 +21,20 @@ Schedule::call(function () {
 
 // Publicar artículos programados (status = 'scheduled' con published_at pasada)
 Schedule::call(function () {
-    \App\Models\Article::where('status', 'scheduled')
+    $publicados = \App\Models\Article::where('status', 'scheduled')
         ->whereNotNull('published_at')
         ->where('published_at', '<=', now())
         ->update(['status' => 'published']);
+
+    if ($publicados > 0) {
+        \App\Services\CacheInvalidationService::limpiarCachePublica();
+
+        try {
+            app(SeoService::class)->generarSitemap();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Error al regenerar sitemap tras publicar artículos programados: ' . $e->getMessage());
+        }
+    }
 })->everyFiveMinutes()->description('Publicar artículos programados');
 
 // Copias de seguridad automáticas diarias en Google Drive (08:00 AM) y limpieza de antiguas (09:00 AM)

@@ -20,15 +20,18 @@ php artisan test
 vendor/bin/phpunit
 ```
 
-> **Nota de entorno (`phpunit.xml`)**: El archivo `phpunit.xml` define explícitamente `<ini name="memory_limit" value="512M"/>` para garantizar que la ejecución completa de toda la suite de pruebas en un único proceso no se interrumpa en servidores donde el `php.ini` de CLI tenga el límite por defecto de `128M` (p. ej. Plesk).
+> **Nota de entorno (`phpunit.xml` y aislamiento en producción)**:
+> - El archivo `phpunit.xml` define explícitamente `<ini name="memory_limit" value="512M"/>` para garantizar que la ejecución completa de toda la suite en un único proceso no se interrumpa en servidores donde el `php.ini` de CLI tenga el límite por defecto de `128M` (p. ej. Plesk).
+> - `Tests\TestCase` exige conexión exclusiva contra SQLite `:memory:` y `SeoService::sitemapFilePath()` desvía automáticamente la generación del sitemap hacia `storage/framework/testing/sitemap.xml` durante los tests, blindando tanto la base de datos como `public/sitemap.xml` en el servidor.
+> - Si el servidor tiene la caché de configuración activa (`bootstrap/cache/config.php`), puede ejecutarse PHPUnit sin tocar dicha caché mediante `APP_CONFIG_CACHE=/tmp/phpunit_config.php vendor/bin/phpunit`.
 
 ---
 
 ## 3. Cobertura y Métricas de Calidad
 
-- **Pruebas Totales**: 248
-- **Pruebas Pasadas**: 248 (100% Éxito)
-- **Aserciones Ejecutadas**: 1.231
+- **Pruebas Totales**: 249
+- **Pruebas Pasadas**: 249 (100% Éxito)
+- **Aserciones Ejecutadas**: 1.236
 - **Tiempo de Ejecución medio**: ~12–25 segundos
 
 ---
@@ -91,9 +94,10 @@ vendor/bin/phpunit
 - **Estructura `@graph` Unificada**: Valida la renderización de un único bloque `<script type="application/ld+json">` con `@context: https://schema.org` y `@graph`.
 - **Interconexión de Nodos**: Verifica la presencia y vinculación de `Organization`, `WebSite`, `WebPage`/`Article`/`CollectionPage`/`SearchResultsPage` y `BreadcrumbList`.
 
-### 4.10 Control de Indexación y Atributos Nofollow (`Tests\Feature\SeoRobotsAndMenuNofollowTest`)
+### 4.10 Control de Indexación, Sitemap Reactivo y Atributos Nofollow (`Tests\Feature\SeoRobotsAndMenuNofollowTest`)
 - **Directivas `meta_robots`**: Valida almacenamiento, actualización e inyección en SSR de `meta_robots` en páginas, categorías y artículos.
 - **Atributo `is_nofollow` en Menús**: Verifica el renderizado de `rel="nofollow"` en enlaces de navegación configurados.
+- **Sitemap Reactivo y Aislamiento de Entorno**: Comprueba que `generarSitemap()` excluya recursos con `noindex`, elimine al instante artículos borrados definitivamente (`forceDelete`), incorpore artículos programados al ejecutarse la tarea de autopublicación del scheduler y escriba exclusivamente en `storage/framework/testing/sitemap.xml` sin tocar `public/sitemap.xml`.
 
 ### 4.11 Sincronización de Colecciones de Medios (`Tests\Feature\MediaCollectionFilterTest`)
 - **Actualización Reactiva de Colecciones**: Valida que al quitar la colección al único archivo que la poseía, la respuesta de la API omita inmediatamente dicha colección y el index no la ofrezca.

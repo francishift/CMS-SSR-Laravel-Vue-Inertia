@@ -27,7 +27,10 @@ Todos los cambios notables de **CMS SSR (Laravel + Vue + Inertia)** se documenta
   - Sustituido `v-text` por `v-html` sanitizado con `sanitizeInlineCss()` (`useSanitize.js`) en los 14 componentes estructurales y modulares del Builder, evitando que `@vue/server-renderer` escape selectores CSS hijos (`>` -> `&gt;`) o comillas en el HTML SSR inicial y neutralizando cierres `</style>` contra inyección XSS.
 - **Sincronización Anti-FOUC de `frontend_default_theme` en `<head>` (`CspInlineScripts`)**:
   - Añadidas las variantes `PUBLIC_THEME_USER_CHOICE_LIGHT`, `PUBLIC_THEME_USER_CHOICE_DARK` y `PUBLIC_THEME_USER_CHOICE_SYSTEM` junto con `CspInlineScripts::publicThemeScript()` y sus hashes `SHA-256` en `publicHashes()`, eliminando cualquier destello de tema en primeras visitas tanto en páginas públicas como en `404.blade.php`.
-- **Suite de Pruebas**: ampliada a **248 pruebas automatizadas (1.231 aserciones)**.
+- **Aislamiento de `public/sitemap.xml` frente a PHPUnit y Sincronización en Autopublicación (`SeoService`, `routes/console.php`)**:
+  - Añadido `SeoService::sitemapFilePath()` para desviar la generación del sitemap a `storage/framework/testing/sitemap.xml` durante la ejecución de pruebas (`APP_ENV=testing` / `runningUnitTests()`), evitando que los observadores disparados sobre SQLite `:memory:` sobrescriban el `public/sitemap.xml` real en servidores de producción, además de deduplicar callables en `SeoService::registerSitemapExtender()`.
+  - Actualizada la tarea programada de autopublicación de artículos (`routes/console.php`, cada 5 min) para que, cuando se publique al menos un artículo programado (`$publicados > 0`), invalide `CacheInvalidationService::limpiarCachePublica()` y regenere `sitemap.xml` en el acto sin esperar al cron diario de las `03:00`.
+- **Suite de Pruebas**: ampliada a **249 pruebas automatizadas (1.236 aserciones)**.
 
 ---
 

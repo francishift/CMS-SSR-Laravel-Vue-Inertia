@@ -44,7 +44,29 @@ class SeoService
      */
     public static function registerSitemapExtender(callable $extender): void
     {
-        self::$sitemapExtenders[] = $extender;
+        if (!in_array($extender, self::$sitemapExtenders, true)) {
+            self::$sitemapExtenders[] = $extender;
+        }
+    }
+
+    /**
+     * Devuelve la ruta de destino del sitemap XML.
+     *
+     * En entorno de pruebas se redirige a storage/framework/testing/sitemap.xml
+     * para evitar que PHPUnit sobrescriba el public/sitemap.xml de producción.
+     */
+    public static function sitemapFilePath(): string
+    {
+        if (app()->runningUnitTests() || app()->environment('testing')) {
+            $testingDir = storage_path('framework/testing');
+            if (!is_dir($testingDir)) {
+                @mkdir($testingDir, 0755, true);
+            }
+
+            return $testingDir . DIRECTORY_SEPARATOR . 'sitemap.xml';
+        }
+
+        return public_path('sitemap.xml');
     }
 
     /**
@@ -729,6 +751,6 @@ class SeoService
             $extender($sitemap);
         }
 
-        $sitemap->writeToFile(public_path('sitemap.xml'));
+        $sitemap->writeToFile(self::sitemapFilePath());
     }
 }

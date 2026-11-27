@@ -25,8 +25,9 @@ Cada artículo cuenta con controles precisos de calendario y ventana de visibili
    - **Modalidad con Fecha Límite**: El artículo dejará de ser visible y se despublicará automáticamente en el segundo exacto indicado.
 3. **Sincronización de Huso Horario de Base de Datos**:
    - La conexión MySQL/MariaDB (`config/database.php`) sincroniza dinámicamente el offset de zona horaria con la configuración de la aplicación (`APP_TIMEZONE = 'Europe/Madrid'`), garantizando sincronización al segundo entre el navegador, Laravel y las consultas en base de datos.
-4. **Consulta Pública Optimizada (`Article::scopePublicados`)**:
+4. **Consulta Pública Optimizada (`Article::scopePublicados`) y Sincronización del Scheduler (`routes/console.php`)**:
    - Evalúa de forma atómica: `status IN ('published', 'scheduled') AND published_at <= NOW() AND (published_until IS NULL OR published_until >= NOW())`.
+   - Adicionalmente, la tarea programada cada 5 minutos actualiza los registros `scheduled` vencidos a `published` y, únicamente cuando existen artículos recién publicados (`$publicados > 0`), invalida la caché pública de Redis y regenera `public/sitemap.xml` al instante.
 
 ---
 

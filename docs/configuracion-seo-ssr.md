@@ -351,21 +351,25 @@ En lugar de múltiples bloques JSON-LD fragmentados, el CMS genera una única es
 
 ---
 
-## 14. Regeneración Reactiva del Sitemap XML (`CmsCacheObserver`) e Imágenes
+## 14. Regeneración Reactiva del Sitemap XML (`CmsCacheObserver`, `Schedule`) y Aislamiento en Tests
 
 Para garantizar que los motores de búsqueda descubran instantáneamente nuevos contenidos y actualizaciones sin esperar al cron diario:
 
-### 14.1. Observer Reactivo en Tiempo Real
-El observador `app/Observers/CmsCacheObserver.php` escucha los eventos del ciclo de vida de los modelos:
-- **Eventos escuchados**: `saved`, `deleted`, `restored`, `forceDeleted`.
-- **Modelos monitorizados**: `Article`, `Category` y `Page`.
-- **Ejecución Post-Transacción (`DB::afterCommit`)**: La regeneración del archivo `public/sitemap.xml` se ejecuta exclusivamente tras la confirmación atómica en la base de datos MySQL, evitando estados inconsistentes.
+### 14.1. Observadores Reactivos, Extensiones Modulares y Autopublicación
+- **Núcleo CMS (`app/Observers/CmsCacheObserver.php`)**: escucha `saved`, `deleted`, `restored` y `forceDeleted` sobre `Article`, `Category` y `Page`.
+- **Módulos Autónomos (`SeoService::registerSitemapExtender`)**: permite a módulos desacoplados como `Downloads` (`DownloadCacheObserver` + `DownloadSeoBridgeService::appendSitemapUrls`) inyectar y refrescar sus URLs públicas sin acoplamiento directo y evitando registros duplicados del mismo callable.
+- **Ejecución Post-Transacción (`DB::afterCommit`)**: la regeneración del sitemap se ejecuta exclusivamente tras la confirmación atómica en base de datos, evitando estados inconsistentes.
+- **Autopublicación de Artículos Programados (`routes/console.php`)**: la tarea programada cada 5 minutos que transiciona artículos `scheduled` vencidos a `published` comprueba el número de filas afectadas (`$publicados > 0`); cuando se publica al menos un artículo, limpia la caché pública en Redis (`CacheInvalidationService::limpiarCachePublica()`) y regenera el sitemap en ese mismo instante, manteniendo además la regeneración diaria de respaldo a las `03:00`.
 
-### 14.2. Filtrado Inteligente de Contenido y Directivas `noindex`
-- Excluye automáticamente cualquier página, categoría o artículo que tenga asignada la directiva `noindex` en su campo `meta_robots`.
+### 14.2. Aislamiento del Archivo Público frente a PHPUnit (`SeoService::sitemapFilePath`)
+- En producción y desarrollo normal, `SeoService::sitemapFilePath()` resuelve hacia `public_path('sitemap.xml')`.
+- Cuando se ejecuta la suite de pruebas (`app()->runningUnitTests()` o `APP_ENV=testing`), la ruta se redirige automáticamente a `storage/framework/testing/sitemap.xml`, impidiendo que los tests sobre SQLite `:memory:` sobrescriban el `public/sitemap.xml` real del servidor.
+
+### 14.3. Filtrado Inteligente de Contenido y Directivas `noindex`
+- Excluye automáticamente cualquier página, categoría, artículo o descarga que tenga asignada la directiva `noindex` en su campo `meta_robots`.
 - Excluye borradores, contenidos con fecha de publicación futura y artículos expirados.
 
-### 14.3. Soporte para Google Imágenes y Google Discover
+### 14.4. Soporte para Google Imágenes y Google Discover
 - Cada `<url>` generada incluye su nodo `<image:image>` con la URL absoluta y el título del recurso para potenciar la indexación multimedia en Google Imágenes y Discover.
 
 ---

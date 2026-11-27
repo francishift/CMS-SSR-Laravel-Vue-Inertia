@@ -291,7 +291,10 @@ class SeoRobotsAndMenuNofollowTest extends TestCase
 
         $seoService->generarSitemap();
 
-        $sitemapContent = file_get_contents(public_path('sitemap.xml'));
+        $sitemapPath = \App\Services\SeoService::sitemapFilePath();
+        $this->assertNotSame(public_path('sitemap.xml'), $sitemapPath);
+
+        $sitemapContent = file_get_contents($sitemapPath);
         $this->assertStringContainsString('pagina-indexable-sitemap', $sitemapContent);
         $this->assertStringNotContainsString('pagina-secreta-noindex', $sitemapContent);
     }
@@ -318,15 +321,57 @@ class SeoRobotsAndMenuNofollowTest extends TestCase
         ]);
 
         // Verificar que está en el sitemap
-        $sitemapContent = file_get_contents(public_path('sitemap.xml'));
+        $sitemapPath = \App\Services\SeoService::sitemapFilePath();
+        $sitemapContent = file_get_contents($sitemapPath);
         $this->assertStringContainsString('articulo-a-borrar-sitemap', $sitemapContent);
 
         // Borrado definitivo (forceDelete)
         $articulo->forceDelete();
 
         // Verificar que DESAPARECIÓ al instante del sitemap sin esperar al cron diario
-        $sitemapActualizado = file_get_contents(public_path('sitemap.xml'));
+        $sitemapActualizado = file_get_contents($sitemapPath);
         $this->assertStringNotContainsString('articulo-a-borrar-sitemap', $sitemapActualizado);
+    }
+
+    /**
+     * Comprobar que al autopublicarse un artículo programado por el scheduler, entra al sitemap al instante.
+     */
+    public function test_autopublicar_articulo_programado_actualiza_el_sitemap(): void
+    {
+        $categoria = Category::create([
+            'name'      => 'Noticias',
+            'slug'      => 'noticias',
+            'is_active' => true,
+        ]);
+
+        // Se crea programado a futuro: aún no debe aparecer en el sitemap
+        $articulo = Article::create([
+            'title'        => 'Artículo Programado Futuro',
+            'slug'         => 'articulo-programado-sitemap',
+            'body'         => '<p>Contenido programado</p>',
+            'status'       => 'scheduled',
+            'category_id'  => $categoria->id,
+            'author_id'    => $this->admin->id,
+            'published_at' => now()->addHour(),
+        ]);
+
+        $sitemapPath = \App\Services\SeoService::sitemapFilePath();
+        $this->assertStringNotContainsString('articulo-programado-sitemap', file_get_contents($sitemapPath));
+
+        // Simular que llega la hora de publicación sin disparar eventos Eloquent (paso del tiempo)
+        \Illuminate\Support\Facades\DB::table('articles')
+            ->where('id', $articulo->id)
+            ->update(['published_at' => now()->subMinute()]);
+
+        // Ejecutar la tarea programada de autopublicación
+        $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->first(fn ($e) => $e->description === 'Publicar artículos programados');
+
+        $this->assertNotNull($event);
+        $event->run($this->app);
+
+        $this->assertSame('published', $articulo->fresh()->status);
+        $this->assertStringContainsString('articulo-programado-sitemap', file_get_contents($sitemapPath));
     }
 }
 

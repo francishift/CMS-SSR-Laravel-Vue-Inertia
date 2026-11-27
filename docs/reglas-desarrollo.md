@@ -32,5 +32,5 @@
 
 ## 4. Calidad y Pruebas
 
-- **Suite de Pruebas Automatizadas**: Cualquier modificación o nueva funcionalidad debe mantener el 100% de éxito en `php artisan test` (**248/248 tests pasados, 1.231 aserciones**).
+- **Suite de Pruebas Automatizadas**: Cualquier modificación o nueva funcionalidad debe mantener el 100% de éxito en `php artisan test` (**249/249 tests pasados, 1.236 aserciones**).
 - **Archivos Temporales**: Borrar inmediatamente cualquier script o archivo temporal creado durante tareas de depuración o desarrollo.
