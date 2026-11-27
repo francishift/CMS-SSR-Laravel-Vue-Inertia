@@ -77,7 +77,7 @@ Para garantizar un rendimiento extremo capaz de absorber más de 1.000 peticione
 - **Cabeceras de Diagnóstico**: Añade la cabecera `X-Response-Cache: HIT (Redis RAM)` en aciertos de caché y `X-Response-Cache: MISS (Stored in Redis)` en fallos.
 - **Exclusión de Rutas Privadas y Binarias**: Las rutas `/panel*`, `/acceso*`, `/login*`, `/logout*`, endpoints de entrega firmada de archivos (`/download-vault*`), canales nativos de contacto y peticiones autenticadas nunca se almacenan en caché.
 
-### 5.2 Observadores Eloquent e Invalidación Instantánea (`CmsCacheObserver` & `DownloadCacheObserver`)
+### 5.2 Observadores Eloquent, Autopublicación e Invalidación Instantánea (`CmsCacheObserver` & `DownloadCacheObserver`)
 - **Sincronización Inmediata en el Panel**: Se registran observadores Eloquent (`Article`, `Category`, `Page`, `Menu`, `MenuItem`, `SiteSetting`, `Form` en `AppServiceProvider::boot()`, y `DownloadItem` + `DownloadSetting` en `DownloadsServiceProvider::boot()`).
-- **Invalidación en 1 Comando**: Ante cualquier evento `saved`, `deleted`, `restored` o `forceDeleted` realizado por un administrador, `CacheInvalidationService::limpiarCachePublica()` ejecuta `Cache::store('redis')->tags(['public_pages'])->flush()`.
-- **Refresco Garantizado**: Garantiza que los visitantes vean inmediatamente cualquier cambio guardado en el panel de administración en el siguiente milisegundo.
+- **Invalidación en 1 Comando y Sitemap Reactivo**: Ante cualquier evento `saved`, `deleted`, `restored` o `forceDeleted` realizado por un administrador —así como en el cron de autopublicación de artículos programados (`routes/console.php`, cuando `$publicados > 0`)—, `CacheInvalidationService::limpiarCachePublica()` purga `Cache::store('redis')->tags(['public_pages'])->flush()` y `SeoService::generarSitemap()` actualiza el mapa XML (aislado automáticamente en `storage/framework/testing/sitemap.xml` durante la ejecución de PHPUnit).
+- **Refresco Garantizado**: Garantiza que tanto visitantes como motores de búsqueda reciban inmediatamente cualquier cambio publicado sin esperar a crons diarios.

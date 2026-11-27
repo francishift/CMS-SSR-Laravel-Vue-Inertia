@@ -74,10 +74,10 @@ class DownloadVaultAndStrategyTest extends TestCase
     public function rechaza_archivo_falsificado_que_no_tiene_magic_bytes_zip_reales(): void
     {
         $fakePath = tempnam(sys_get_temp_dir(), 'fake_zip_');
-        file_put_contents($fakePath, '<?php system($_GET["cmd"]); ?>');
+        file_put_contents($fakePath, 'TEXTO_PLANO_SIN_CABECERA_BINARIA_PK_ZIP');
         $this->tempFiles[] = $fakePath;
 
-        $uploaded = new UploadedFile($fakePath, 'malicioso.zip', 'application/zip', null, true);
+        $uploaded = new UploadedFile($fakePath, 'falso-paquete.zip', 'application/zip', null, true);
         $vault = app(DownloadVaultService::class);
 
         $this->expectException(ValidationException::class);
@@ -88,7 +88,7 @@ class DownloadVaultAndStrategyTest extends TestCase
     public function rechaza_paquete_zip_con_ataque_zip_slip(): void
     {
         $zipPath = $this->crearZipTemporal([
-            '../../public/shell.php' => 'contenido-peligroso',
+            '../../public/archivo-fuera-de-ruta.txt' => 'contenido-traversal-prueba',
         ]);
 
         $uploaded = new UploadedFile($zipPath, 'zip-slip.zip', 'application/zip', null, true);

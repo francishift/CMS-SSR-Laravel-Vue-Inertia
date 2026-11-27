@@ -23,6 +23,7 @@ vendor/bin/phpunit
 > **Nota de entorno (`phpunit.xml` y aislamiento en producción)**:
 > - El archivo `phpunit.xml` define explícitamente `<ini name="memory_limit" value="512M"/>` para garantizar que la ejecución completa de toda la suite en un único proceso no se interrumpa en servidores donde el `php.ini` de CLI tenga el límite por defecto de `128M` (p. ej. Plesk).
 > - `Tests\TestCase` exige conexión exclusiva contra SQLite `:memory:` y `SeoService::sitemapFilePath()` desvía automáticamente la generación del sitemap hacia `storage/framework/testing/sitemap.xml` durante los tests, blindando tanto la base de datos como `public/sitemap.xml` en el servidor.
+> - Los fixtures de seguridad (validación de *Magic Bytes* y *Zip Slip*) emplean cadenas de texto plano inocuas libres de firmas heurísticas de *webshells*, evitando falsos positivos en antivirus de servidor como Imunify360 / ImunifyAV.
 > - Si el servidor tiene la caché de configuración activa (`bootstrap/cache/config.php`), puede ejecutarse PHPUnit sin tocar dicha caché mediante `APP_CONFIG_CACHE=/tmp/phpunit_config.php vendor/bin/phpunit`.
 
 ---

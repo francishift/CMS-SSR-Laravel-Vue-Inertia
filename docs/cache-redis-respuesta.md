@@ -107,15 +107,19 @@ En `PublicResponseCache.php`, antes de persistir la respuesta en Redis, el middl
 
 ---
 
-## 4. Garantía de Refresco Instantáneo por Edición Manual
+## 4. Garantía de Refresco Instantáneo (Edición Manual y Autopublicación)
 
-### ¿Cómo se garantiza que las ediciones manuales se reflejen de inmediato?
+### 4.1 Ediciones manuales en el panel (`CmsCacheObserver` / `DownloadCacheObserver`)
 
-1. Un administrador crea, edita o borra un artículo, página, menú o configuración en el panel privado.
-2. Eloquent dispara automáticamente el evento correspondiente (`saved`, `deleted`, etc.).
-3. `CmsCacheObserver` captura el evento e invoca a `CacheInvalidationService::limpiarCachePublica()`.
+1. Un administrador crea, edita o borra un artículo, página, descarga, menú o configuración en el panel privado.
+2. Eloquent dispara automáticamente el evento correspondiente (`saved`, `deleted`, `restored`, `forceDeleted`).
+3. El observador captura el evento tras confirmar la transacción (`DB::afterCommit`), invoca `CacheInvalidationService::limpiarCachePublica()` y regenera el `sitemap.xml` (si el modelo afecta a URLs indexables).
 4. Redis vacía en **0.1 milisegundos** las claves de la etiqueta `public_pages`.
 5. El siguiente visitante que entra a la web pública recibe la versión **fresca y actualizada**.
+
+### 4.2 Autopublicación programada en `routes/console.php`
+
+Dado que la tarea programada cada 5 minutos (`Publicar artículos programados`) transiciona en bloque los artículos `scheduled` vencidos a `published` mediante `QueryBuilder::update()` (sin disparar eventos individuales de Eloquent), cuando `$publicados > 0` ejecuta explícitamente `CacheInvalidationService::limpiarCachePublica()` y `app(SeoService::class)->generarSitemap()`. De este modo, el TTL dinámico en Redis y la actualización de `public/sitemap.xml` permanecen 100 % sincronizados.
 
 ---
 

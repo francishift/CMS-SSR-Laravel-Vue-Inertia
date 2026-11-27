@@ -30,6 +30,8 @@ Todos los cambios notables de **CMS SSR (Laravel + Vue + Inertia)** se documenta
 - **Aislamiento de `public/sitemap.xml` frente a PHPUnit y Sincronización en Autopublicación (`SeoService`, `routes/console.php`)**:
   - Añadido `SeoService::sitemapFilePath()` para desviar la generación del sitemap a `storage/framework/testing/sitemap.xml` durante la ejecución de pruebas (`APP_ENV=testing` / `runningUnitTests()`), evitando que los observadores disparados sobre SQLite `:memory:` sobrescriban el `public/sitemap.xml` real en servidores de producción, además de deduplicar callables en `SeoService::registerSitemapExtender()`.
   - Actualizada la tarea programada de autopublicación de artículos (`routes/console.php`, cada 5 min) para que, cuando se publique al menos un artículo programado (`$publicados > 0`), invalide `CacheInvalidationService::limpiarCachePublica()` y regenere `sitemap.xml` en el acto sin esperar al cron diario de las `03:00`.
+- **Higiene de Fixtures en Pruebas de Seguridad (`DownloadVaultAndStrategyTest`)**:
+  - Sustituidos los payloads simulados de rechazo de *Magic Bytes* y *Zip Slip* por cadenas de texto inocuas para evitar falsos positivos heurísticos en escáneres de seguridad de servidor (Imunify360 / ImunifyAV) manteniendo el 100 % de cobertura de validación.
 - **Suite de Pruebas**: ampliada a **249 pruebas automatizadas (1.236 aserciones)**.
 
 ---

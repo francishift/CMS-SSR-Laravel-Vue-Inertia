@@ -32,5 +32,6 @@
 
 ## 4. Calidad y Pruebas
 
-- **Suite de Pruebas Automatizadas**: Cualquier modificación o nueva funcionalidad debe mantener el 100% de éxito en `php artisan test` (**249/249 tests pasados, 1.236 aserciones**).
+- **Suite de Pruebas Automatizadas**: Cualquier modificación o nueva funcionalidad debe mantener el 100% de éxito en `php artisan test` (**249/249 tests pasados, 1.236 aserciones**), respetando el aislamiento estricto de SQLite `:memory:` y `SeoService::sitemapFilePath()` (`storage/framework/testing/sitemap.xml`).
+- **Fixtures Seguros sin Falsos Positivos Antivirus/WAF**: En los tests de seguridad de archivos y validaciones (`tests/`), nunca escribir cadenas literales de *webshells* ni llamadas de ejecución de comandos PHP dentro de payloads simulados; utilizar siempre marcadores de texto inocuos para verificar *Magic Bytes* o *path traversal* y evitar falsas alertas en escáneres de servidor como Imunify360.
 - **Archivos Temporales**: Borrar inmediatamente cualquier script o archivo temporal creado durante tareas de depuración o desarrollo.
