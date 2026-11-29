@@ -52,7 +52,20 @@ class PublicDownloadSlugHandler implements DownloadSlugHandlerInterface
             abort(404);
         }
 
-        $items = $this->catalogService->listarPublicados((int) ($dlSettings->per_page ?: 12), $pageNumber);
+        $rawBuilderLayout = $dlSettings->layout_json;
+        $usesBuilder = (bool) $dlSettings->use_builder_layout
+            && is_array($rawBuilderLayout)
+            && !empty($rawBuilderLayout['sections']);
+
+        $catalogOrderBy = $usesBuilder
+            ? $this->extraerOrdenCatalogoDesdeLayout($rawBuilderLayout)
+            : 'order_asc';
+
+        $items = $this->catalogService->listarPublicados(
+            (int) ($dlSettings->per_page ?: 12),
+            $pageNumber,
+            $catalogOrderBy
+        );
 
         // Blindaje SEO contra páginas vacías fuera de rango
         if ($pageNumber > 1 && $pageNumber > $items->lastPage()) {
@@ -67,20 +80,28 @@ class PublicDownloadSlugHandler implements DownloadSlugHandlerInterface
 
         $this->seoBridge->configurarCatalogo($dlSettings, $items, (string) $siteSettings->site_name, $pageNumber, $breadcrumb);
 
-        // Si el administrador activó un diseño visual del Page Builder, resolver sus fuentes dinámicas
-        $resolvedBuilderLayout = null;
-        $rawBuilderLayout = $dlSettings->layout_json;
-        if ((bool) $dlSettings->use_builder_layout && is_array($rawBuilderLayout) && !empty($rawBuilderLayout['sections'])) {
-            $resolvedBuilderLayout = $this->pageBuilderResolver->resolve($rawBuilderLayout);
-        }
-
         $mappedItems = $items->getCollection()
-            ->map(fn (DownloadItem $item) => (new DownloadItemPublicResource($item, false))->resolve($request))
+            ->map(function (DownloadItem $item) use ($request): array {
+                $data = (new DownloadItemPublicResource($item, false))->resolve($request);
+                $data['excerpt'] = $data['short_description'] ?? '';
+                $data['_source'] = 'downloads';
+
+                return $data;
+            })
             ->values()
             ->all();
 
+        // Si el diseño visual del Page Builder está activo, pre-inyectar los ítems paginados
+        // para evitar una segunda consulta SQL a download_items y sincronizar paginación + Schema.org
+        $resolvedBuilderLayout = null;
+        if ($usesBuilder) {
+            $preInjectedLayout = $this->inyectarDescargasPaginadasEnLayout($rawBuilderLayout, $mappedItems, $dlSettings);
+            $resolvedBuilderLayout = $this->pageBuilderResolver->resolve($preInjectedLayout);
+        }
+
         $descargasPayload = [
-            'data' => $mappedItems,
+            // En modo Page Builder los ítems ya viajan en resolved_data del layout, evitando duplicar data-page
+            'data' => $usesBuilder ? [] : $mappedItems,
             'meta' => [
                 'current_page' => $items->currentPage(),
                 'last_page'    => $items->lastPage(),
@@ -174,5 +195,79 @@ class PublicDownloadSlugHandler implements DownloadSlugHandlerInterface
         }
 
         return Inertia::render('Public/Downloads/Show', $props);
+    }
+
+    /**
+     * Detecta el criterio de ordenación configurado en el bloque principal de Descargas del Page Builder.
+     *
+     * @param  array<string, mixed>  $layout
+     */
+    private function extraerOrdenCatalogoDesdeLayout(array $layout): string
+    {
+        foreach ($layout['sections'] ?? [] as $section) {
+            foreach ($section['rows'] ?? [] as $row) {
+                foreach ($row['columns'] ?? [] as $col) {
+                    foreach ($col['elements'] ?? [] as $elem) {
+                        $type = $elem['type'] ?? '';
+                        $binding = $elem['content']['dynamic_binding'] ?? $elem['dynamic_binding'] ?? null;
+                        if (($type === 'grid_articles' || $type === 'grid') && is_array($binding) && ($binding['source'] ?? '') === 'downloads') {
+                            return (string) ($binding['order_by'] ?? $elem['content']['order_by'] ?? 'order_asc');
+                        }
+                    }
+                }
+            }
+        }
+
+        return 'order_asc';
+    }
+
+    /**
+     * Inyecta la página actual de descargas en los elementos Grid del layout de portada.
+     *
+     * @param  array<string, mixed>  $layout
+     * @param  array<int, array<string, mixed>>  $mappedItems
+     * @return array<string, mixed>
+     */
+    private function inyectarDescargasPaginadasEnLayout(
+        array $layout,
+        array $mappedItems,
+        DownloadSetting $dlSettings
+    ): array {
+        $procesarFilas = function (array $rows) use (&$procesarFilas, $mappedItems, $dlSettings): array {
+            foreach ($rows as $rIdx => $row) {
+                foreach ($row['columns'] ?? [] as $cIdx => $col) {
+                    foreach ($col['elements'] ?? [] as $eIdx => $elem) {
+                        $type = $elem['type'] ?? '';
+                        $binding = $elem['content']['dynamic_binding'] ?? $elem['dynamic_binding'] ?? null;
+
+                        if (($type === 'grid_articles' || $type === 'grid') && is_array($binding) && ($binding['source'] ?? '') === 'downloads') {
+                            if (!isset($rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content']['dynamic_binding'])) {
+                                $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content']['dynamic_binding'] = $binding;
+                            }
+                            // Heredar disposición inicial y conmutador desde ajustes si el bloque fue creado antes de existir estas claves
+                            if (!array_key_exists('default_view_mode', $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content'] ?? [])) {
+                                $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content']['default_view_mode'] = $dlSettings->default_view_mode ?: DownloadSetting::VIEW_GRID;
+                            }
+                            if (!array_key_exists('allow_view_toggle', $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content'] ?? [])) {
+                                $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content']['allow_view_toggle'] = (bool) ($dlSettings->allow_view_toggle ?? false);
+                            }
+                            $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['resolved_data'] = $mappedItems;
+                        } elseif ($type === 'sublayout' && !empty($elem['content']['rows']) && is_array($elem['content']['rows'])) {
+                            $rows[$rIdx]['columns'][$cIdx]['elements'][$eIdx]['content']['rows'] = $procesarFilas($elem['content']['rows']);
+                        }
+                    }
+                }
+            }
+
+            return $rows;
+        };
+
+        foreach ($layout['sections'] ?? [] as $sIdx => $section) {
+            if (!empty($section['rows']) && is_array($section['rows'])) {
+                $layout['sections'][$sIdx]['rows'] = $procesarFilas($section['rows']);
+            }
+        }
+
+        return $layout;
     }
 }

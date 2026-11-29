@@ -34,17 +34,19 @@ class DownloadFileDeliveryController extends Controller
     /**
      * Verifica origen anti-hotlinking, evalúa permisos y redirige a una URL firmada ligada a IP/sesión.
      */
-    public function requestDownload(Request $request, string $slug): RedirectResponse
+    public function requestDownload(Request $request, string $slug): Response
     {
         $item = DownloadItem::where('slug', $slug)->first();
         if (!$item) {
             abort(404);
         }
 
-        // Bloquear bots e IAs de rastreo (ClaudeBot, meta-externalagent, GPTBot, etc.) para que no descarguen binarios ni falseen contadores
+        // Bloquear bots, scrapers e IAs de rastreo con respuesta plana ligera (sin coste SSR) y X-Robots-Tag garantizado
         if ($this->deliveryService->isAutomatedBotCrawler($request)) {
-            abort(403, 'Descarga binaria reservada a navegadores de usuario.', [
-                'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+            return response('Descarga binaria reservada a navegadores de usuario.', 403, [
+                'Content-Type'  => 'text/plain; charset=UTF-8',
+                'X-Robots-Tag'  => 'noindex, nofollow, noarchive',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
             ]);
         }
 
@@ -84,6 +86,14 @@ class DownloadFileDeliveryController extends Controller
      */
     public function stream(Request $request, int $downloadItem): Response
     {
+        if ($this->deliveryService->isAutomatedBotCrawler($request)) {
+            return response('Descarga binaria reservada a navegadores de usuario.', 403, [
+                'Content-Type'  => 'text/plain; charset=UTF-8',
+                'X-Robots-Tag'  => 'noindex, nofollow, noarchive',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            ]);
+        }
+
         $user = $request->user();
 
         if (!$request->hasValidSignature() || !$this->deliveryService->hasValidClientContext($request, $user)) {

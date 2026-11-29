@@ -22,7 +22,7 @@ vendor/bin/phpunit
 
 > **Nota de entorno (`phpunit.xml` y aislamiento en producción)**:
 > - El archivo `phpunit.xml` define explícitamente `<ini name="memory_limit" value="512M"/>` para garantizar que la ejecución completa de toda la suite en un único proceso no se interrumpa en servidores donde el `php.ini` de CLI tenga el límite por defecto de `128M` (p. ej. Plesk).
-> - `Tests\TestCase` exige conexión exclusiva contra SQLite `:memory:` y `SeoService::sitemapFilePath()` desvía automáticamente la generación del sitemap hacia `storage/framework/testing/sitemap.xml` durante los tests, blindando tanto la base de datos como `public/sitemap.xml` en el servidor.
+> - `Tests\TestCase` exige conexión exclusiva contra SQLite `:memory:`, aísla globalmente el almacén `cache.stores.redis` en memoria (`driver => 'array'`) para que `PublicResponseCache` jamás contamine la RAM de Redis en producción, y `SeoService::sitemapFilePath()` desvía automáticamente la generación del sitemap hacia `storage/framework/testing/sitemap.xml` durante los tests.
 > - Los fixtures de seguridad (validación de *Magic Bytes* y *Zip Slip*) emplean cadenas de texto plano inocuas libres de firmas heurísticas de *webshells*, evitando falsos positivos en antivirus de servidor como Imunify360 / ImunifyAV.
 > - Si el servidor tiene la caché de configuración activa (`bootstrap/cache/config.php`), puede ejecutarse PHPUnit sin tocar dicha caché mediante `APP_CONFIG_CACHE=/tmp/phpunit_config.php vendor/bin/phpunit`.
 
@@ -30,9 +30,9 @@ vendor/bin/phpunit
 
 ## 3. Cobertura y Métricas de Calidad
 
-- **Pruebas Totales**: 249
-- **Pruebas Pasadas**: 249 (100% Éxito)
-- **Aserciones Ejecutadas**: 1.236
+- **Pruebas Totales**: 250
+- **Pruebas Pasadas**: 250 (100% Éxito)
+- **Aserciones Ejecutadas**: 1.290
 - **Tiempo de Ejecución medio**: ~12–25 segundos
 
 ---
@@ -117,7 +117,7 @@ vendor/bin/phpunit
 - **Bóveda Privada (`DownloadVaultService`)**: Valida almacenamiento aislado fuera de `public/` con extensión `.bin`, verificación real de *Magic Bytes* (`finfo`), rechazo de ataques *Zip Slip* (`../` traversal) y *Zip Bombs*, y cálculo de huella `SHA-256`.
 - **Autorización y Visibilidad (`StandardDownloadAccessStrategy`)**: Comprueba ocultación por defecto (`admin_only` -> HTTP 404 para anónimos, previsualización `noindex` para administradores), modalidades `free` / `registered` / `paid` y CRUD completo con papelera, purgado físico en `forceDelete` y reordenación Drag & Drop.
 - **Anti-Hotlinking, Firma Ligada a IP y Telemetría Diferida**: Verifica que peticiones externas (`Sec-Fetch-Site: cross-site` / `Referer` externo) redirijan a la ficha SEO canónica, que una URL firmada temporal consumida desde otra IP reciba `403 Forbidden`, que las descargas no alteren `updated_at` y que `model:prune` limpie `download_logs` antiguos preservando `downloads_count`.
-- **Constructor Visual (Portada + Ficha Individual) y Schema.org**: Valida maquetación en Page Builder (`/panel/descargas/builder` y `/panel/descargas/item-builder`), resolución de tokens `{download.*}`, integración con menús (`type = 'downloads'`), `sitemap.xml` y grafo `SoftwareApplication` + `Offer` enriquecido (`license`, `softwareRequirements`, `releaseNotes`).
+- **Constructor Visual (Portada + Ficha Individual), Vista Listado y Schema.org**: Valida maquetación en Page Builder (`/panel/descargas/builder` y `/panel/descargas/item-builder`), disposición inicial `grid`/`list` y conmutador público en el bloque de Descargas, paginación SSR unificada (`/descargas/pagina/{N}`) sin duplicar `descargas.data` en `data-page`, resolución de tokens `{download.*}`, integración con menús (`type = 'downloads'`), `sitemap.xml` y grafo `SoftwareApplication` + `Offer` enriquecido (`license`, `softwareRequirements`, `releaseNotes`).
 
 ### 4.15 Renderizado SSR y Metadatos SEO (`Tests\Feature\SsrRenderingSeoTest`)
 - Verifica la integridad de metadatos `<title>`, `<meta name="description">`, `<link rel="canonical">` y compatibilidad de renderizado SSR con `@inertiajs/vue3` v2 y `@vue/server-renderer`.

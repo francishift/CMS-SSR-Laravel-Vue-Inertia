@@ -196,6 +196,9 @@ class PageBuilderResolverService
                         if ($type === 'form' && !empty($element['content']['form_slug'])) {
                             $formSlugs[(string) $element['content']['form_slug']] = true;
                         } elseif (($type === 'grid_articles' || $type === 'grid') && ($binding['source'] ?? '') === 'downloads') {
+                            if (isset($element['resolved_data'])) {
+                                continue;
+                            }
                             $orderBy = $binding['order_by'] ?? $element['content']['order_by'] ?? 'order_asc';
                             $requestedLimit = max(1, min(50, (int) ($binding['limit'] ?? $element['content']['limit'] ?? 12)));
                             $prevMax = $downloadsQueries[$orderBy] ?? 0;
@@ -504,6 +507,9 @@ class PageBuilderResolverService
                     if ($type === 'form' && !empty($element['content']['form_slug'])) {
                         $formSlugs[(string) $element['content']['form_slug']] = true;
                     } elseif (($type === 'grid_articles' || $type === 'grid') && ($binding['source'] ?? '') === 'downloads') {
+                        if (isset($element['resolved_data'])) {
+                            continue;
+                        }
                         $orderBy = $binding['order_by'] ?? $element['content']['order_by'] ?? 'order_asc';
                         $requestedLimit = max(1, min(50, (int) ($binding['limit'] ?? $element['content']['limit'] ?? 12)));
                         $prevMax = $downloadsQueries[$orderBy] ?? 0;

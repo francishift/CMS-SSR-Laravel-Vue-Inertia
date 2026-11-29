@@ -274,6 +274,7 @@ const migasPadre = computed(() => {
                         :item="rel"
                         view-mode="grid"
                         :show-quick-download="catalogo.show_quick_download"
+                        :card-config="catalogo"
                     />
                 </div>
             </section>

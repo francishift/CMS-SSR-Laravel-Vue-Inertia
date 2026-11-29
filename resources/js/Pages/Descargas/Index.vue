@@ -246,10 +246,11 @@ const linksPaginacion = computed(() => props.descargas.meta?.links || props.desc
                     </Link>
 
                     <Button
-                        label="Diseño y Tamaños"
-                        icon="pi pi-sliders-h"
+                        label="Ajustes y SEO"
+                        icon="pi pi-cog"
                         severity="secondary"
                         size="small"
+                        v-tooltip.bottom="'Configurar visibilidad pública, slug URL, paginación y SEO del catálogo'"
                         @click="mostrarAjustesDialog = true"
                     />
 

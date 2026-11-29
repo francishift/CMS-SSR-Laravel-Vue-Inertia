@@ -41,7 +41,7 @@ class AdminDownloadBuilderController extends Controller
         $dlSettings = DownloadSetting::cached();
         $savedLayout = $dlSettings->layout_json;
         $rawLayout = (is_array($savedLayout) && !empty($savedLayout['sections']))
-            ? $this->normalizarLayoutDescargas($savedLayout)
+            ? $this->normalizarLayoutDescargas($savedLayout, true)
             : $this->generarLayoutInicial($dlSettings);
 
         [$categories, $articles, $descargasMuestra, $paginasList] = $this->cargarContextoBuilder($request);
@@ -75,7 +75,7 @@ class AdminDownloadBuilderController extends Controller
         $dlSettings = DownloadSetting::cached();
         $savedLayout = $dlSettings->layout_json;
         $rawLayout = (is_array($savedLayout) && !empty($savedLayout['sections']))
-            ? $this->normalizarLayoutDescargas($savedLayout)
+            ? $this->normalizarLayoutDescargas($savedLayout, true)
             : $this->generarLayoutInicial($dlSettings);
 
         $resolvedLayout = $this->resolverService->resolve($rawLayout);
@@ -115,7 +115,7 @@ class AdminDownloadBuilderController extends Controller
                     $value = str_replace(['&nbsp;', "\xC2\xA0", "\xC2\xAD", '&shy;'], [' ', ' ', '', ''], $value);
                 }
             });
-            $layoutJson = $this->normalizarLayoutDescargas($layoutJson);
+            $layoutJson = $this->normalizarLayoutDescargas($layoutJson, true);
         }
 
         $settings = DownloadSetting::query()->first() ?? new DownloadSetting(DownloadSetting::defaultAttributes());
@@ -153,7 +153,7 @@ class AdminDownloadBuilderController extends Controller
         $dlSettings = DownloadSetting::cached();
         $savedItemLayout = $dlSettings->item_layout_json;
         $rawItemLayout = (is_array($savedItemLayout) && !empty($savedItemLayout['sections']))
-            ? $this->normalizarLayoutDescargas($savedItemLayout)
+            ? $this->normalizarLayoutDescargas($savedItemLayout, false)
             : $this->generarLayoutInicialItem();
 
         [$categories, $articles, $descargasMuestra, $paginasList] = $this->cargarContextoBuilder($request);
@@ -198,7 +198,7 @@ class AdminDownloadBuilderController extends Controller
         $dlSettings = DownloadSetting::cached();
         $savedItemLayout = $dlSettings->item_layout_json;
         $rawItemLayout = (is_array($savedItemLayout) && !empty($savedItemLayout['sections']))
-            ? $this->normalizarLayoutDescargas($savedItemLayout)
+            ? $this->normalizarLayoutDescargas($savedItemLayout, false)
             : $this->generarLayoutInicialItem();
 
         [$categories, $articles, $descargasMuestra] = $this->cargarContextoBuilder($request);
@@ -247,7 +247,7 @@ class AdminDownloadBuilderController extends Controller
                     $value = str_replace(['&nbsp;', "\xC2\xA0", "\xC2\xAD", '&shy;'], [' ', ' ', '', ''], $value);
                 }
             });
-            $layoutJson = $this->normalizarLayoutDescargas($layoutJson);
+            $layoutJson = $this->normalizarLayoutDescargas($layoutJson, false);
         }
 
         $settings = DownloadSetting::query()->first() ?? new DownloadSetting(DownloadSetting::defaultAttributes());
@@ -389,6 +389,8 @@ class AdminDownloadBuilderController extends Controller
                                             'content'     => [
                                                 'mode'                => 'dynamic',
                                                 'download_card_mode'  => 'download_card',
+                                                'default_view_mode'   => $dlSettings->default_view_mode ?: DownloadSetting::VIEW_GRID,
+                                                'allow_view_toggle'   => (bool) ($dlSettings->allow_view_toggle ?? true),
                                                 'columns_desktop'     => (int) ($dlSettings->cols_desktop ?: 3),
                                                 'columns_tablet'      => (string) ($dlSettings->cols_tablet ?: '2'),
                                                 'columns_mobile'      => (string) ($dlSettings->cols_mobile ?: '1'),
@@ -441,11 +443,13 @@ class AdminDownloadBuilderController extends Controller
      * @param  array<string, mixed>  $layout
      * @return array<string, mixed>
      */
-    private function normalizarLayoutDescargas(array $layout): array
+    private function normalizarLayoutDescargas(array $layout, bool $esPortadaCatalogo = false): array
     {
         if (empty($layout['sections']) || !is_array($layout['sections'])) {
             return $layout;
         }
+
+        $dlSettings = $esPortadaCatalogo ? DownloadSetting::cached() : null;
 
         foreach ($layout['sections'] as &$section) {
             foreach ($section['rows'] ?? [] as &$row) {
@@ -456,6 +460,18 @@ class AdminDownloadBuilderController extends Controller
                     foreach ($col['elements'] ?? [] as &$elem) {
                         if (($elem['type'] ?? '') === 'grid') {
                             $elem['type'] = 'grid_articles';
+                        }
+                        if (isset($elem['dynamic_binding']) && is_array($elem['dynamic_binding']) && !isset($elem['content']['dynamic_binding'])) {
+                            $elem['content']['dynamic_binding'] = $elem['dynamic_binding'];
+                        }
+                        $source = $elem['content']['dynamic_binding']['source'] ?? null;
+                        if ($esPortadaCatalogo && $dlSettings !== null && ($elem['type'] ?? '') === 'grid_articles' && $source === 'downloads') {
+                            if (!array_key_exists('default_view_mode', $elem['content'] ?? [])) {
+                                $elem['content']['default_view_mode'] = $dlSettings->default_view_mode ?: DownloadSetting::VIEW_GRID;
+                            }
+                            if (!array_key_exists('allow_view_toggle', $elem['content'] ?? [])) {
+                                $elem['content']['allow_view_toggle'] = (bool) ($dlSettings->allow_view_toggle ?? false);
+                            }
                         }
                         unset($elem['resolved_data']);
                     }

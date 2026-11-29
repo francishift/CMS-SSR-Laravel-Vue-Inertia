@@ -45,6 +45,7 @@ Ubicado en `app/Http/Middleware/PublicResponseCache.php` y registrado al inicio 
   * En el navegador (`resources/js/app.js`), al hidratar rutas públicas se restaura `window.location.search` sobre `initialPage.url`, permitiendo que cientos de visitantes simultáneos procedentes de LinkedIn, Meta o Google Ads compartan un único `HIT (Redis RAM)` sin perder la atribución analítica en GA4.
 * **Clave de Caché en Redis**: Generada con el hash `md5()` del esquema, URL canónica normalizada y tipo de petición (`X-Inertia` JSON vs HTML SSR).
 * **Etiqueta Redis (`Tags`)**: Guardada bajo la etiqueta `public_pages` de Redis (`REDIS_CACHE_DB`).
+* **Aislamiento Estricto frente a PHPUnit (`resolverStoreSeguro`)**: Durante la ejecución de pruebas (`APP_ENV=testing` / `runningUnitTests()`), tanto `Tests\TestCase` como `PublicResponseCache` fuerzan el almacén a memoria (`driver => 'array'`), garantizando que ninguna prueba automatizada pueda escribir ni purgar entradas en el demonio Redis real de producción.
 * **Duración (`TTL`) Inteligente**: Por defecto 24 horas (86.400 segundos), ajustada dinámicamente según fechas programadas (ver Sección 3).
 
 ### 2.2 Servicio de Invalidación `App\Services\CacheInvalidationService`

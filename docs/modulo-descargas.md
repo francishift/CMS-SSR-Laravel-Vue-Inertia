@@ -45,10 +45,10 @@ app/Modules/Downloads/
 
 ## 2. Modelo de Datos e Índices de Alto Rendimiento
 
-### 2.1. `download_settings` (Configuración global del catálogo)
-Almacena el título del catálogo (`page_title`), `slug` dinámico de primer nivel (ej. `/descargas`), visibilidad (`admin_only` / `public`), opciones de rejilla/listado, visibilidad del contador público (`show_downloads_count_public`), metadatos SEO y las dos estructuras del Page Builder:
-- `use_builder_layout` + `layout_json`: maquetación visual de la portada del catálogo.
-- `use_item_builder_layout` + `item_layout_json`: plantilla visual para las fichas individuales.
+### 2.1. `download_settings` (Ajustes Globales, SEO y Plantillas del Page Builder)
+Almacena la identidad y parámetros globales del módulo gestionados desde el modal **Ajustes y SEO** (`/panel/descargas`): nombre del catálogo (`page_title`), `slug` dinámico de primer nivel (ej. `/descargas`), descripción semántica base (`description`), icono (`icon`), visibilidad (`admin_only` / `public`), elementos por página (`per_page`), visibilidad del contador público (`show_downloads_count_public`), migas de pan (`show_breadcrumb`), metadatos SEO de portada y las dos estructuras del Page Builder:
+- `use_builder_layout` + `layout_json`: maquetación visual de la portada del catálogo (`/panel/descargas/builder`), desde donde se controlan en vivo las columnas, la disposición inicial (`Cuadrícula` o `Listado horizontal`), el conmutador público `Grid / Listado` y todos los tamaños/estilos de tarjeta.
+- `use_item_builder_layout` + `item_layout_json`: plantilla visual para las fichas individuales (`/panel/descargas/item-builder`).
 
 Se sirve cacheada en memoria (`DownloadSetting::cached()`) e invalida automáticamente su caché y los menús públicos al guardarse.
 
@@ -94,7 +94,7 @@ Se sirve cacheada en memoria (`DownloadSetting::cached()`) e invalida automátic
 La descarga nunca apunta a un archivo estático, sino a un flujo de dos fases excluido de Inertia SPA (`RUTAS_NO_INERTIA` en `useUrlHelpers.js`) y de la caché Redis (`PublicResponseCache`):
 
 1. **Fase 1 — Solicitud, Bloqueo Anti-Bots y Escudo Anti-Hotlinking (`GET /download-vault/{slug}/request`)**:
-   - **Escudo Anti-Bots / Rastreadores IA (`isAutomatedBotCrawler`)**: Bloquea con `403 Forbidden` y `X-Robots-Tag: noindex, nofollow` a rastreadores automatizados (`ClaudeBot`, `GPTBot`, `meta-externalagent`, `Googlebot`, `AhrefsBot`, `SemrushBot`, etc.) para que indexen libremente las fichas SEO pero jamás descarguen paquetes `.zip` ni distorsionen contadores.
+   - **Escudo Anti-Bots, Rastreadores IA y Scrapers (`isAutomatedBotCrawler`)**: Bloquea con `403 Forbidden` y `X-Robots-Tag: noindex, nofollow, noarchive` (tanto en `request` como en `stream`) a rastreadores de buscadores e IA (`ClaudeBot`, `GPTBot`, `CCBot`, `Google-Extended`, `meta-externalagent`, `Googlebot`, `AhrefsBot`, `SemrushBot`, etc.) y clientes automatizados de consola (`curl`, `wget`, `python-requests`, `scrapy`, `headlesschrome`), permitiendo que indexen libremente las fichas HTML/Schema.org pero jamás descarguen paquetes `.zip` ni distorsionen `downloads_count` o `total_downloads_all_time`.
    - Evalúa la estrategia de autorización (`StandardDownloadAccessStrategy`): visibilidad del catálogo, estado de publicación y modalidad (`free`, `registered` con redirección a login, o `paid` preparado para licencias).
    - **Protección Anti-Hotlinking hacia SEO**: Si detecta que el clic proviene de un dominio externo (`Sec-Fetch-Site: cross-site` o `Referer` ajeno al host actual), no entrega el binario directo: redirige (`302`) a la ficha pública canónica `/{catalogo}/{slug}`, transformando el robo de ancho de banda externo en visitas reales hacia la página SEO.
    - Genera una URL temporal firmada con HMAC (`URL::temporarySignedRoute`, validez por defecto de **5 minutos**) e incrusta el parámetro firmado **`ctx`** (huella HMAC corta de `IP + usuario`).
@@ -116,8 +116,10 @@ La descarga nunca apunta a un archivo estático, sino a un flujo de dos fases ex
 El módulo ofrece maquetación visual en vivo reutilizando el motor del Page Builder sin duplicar componentes:
 
 ### 5.1. Portada del Catálogo (`/panel/descargas/builder`)
-- Incluye el origen dinámico **`Catálogo de Descargas`** (`source: 'downloads'`) en el elemento **Cuadrícula Dinámica (`ElementGridArticles`)**, renderizando tarjetas `<DownloadCard>` con soporte de ordenación (`order_asc`, fecha o título) sincronizada con el **Drag & Drop** del panel administrativo (`/panel/descargas`).
-- En dispositivos móviles (`< 640px`), el conmutador público Cuadrícula/Listado se oculta automáticamente cuando ambas vistas convergen a una sola columna vertical.
+- Incluye el origen dinámico **`Catálogo de Descargas`** (`source: 'downloads'`) en el elemento **Cuadrícula Dinámica (`ElementGridArticles`)**, renderizando tarjetas `<DownloadCard>` con soporte completo de:
+  - **Disposición Inicial (`default_view_mode`)**: `Cuadrícula (Grid de tarjetas)` o `Listado detallado (Filas horizontales)`.
+  - **Conmutador Público Interactivo (`allow_view_toggle`)**: permite al visitante alternar al vuelo entre **Cuadrícula** y **Listado** (ocultándose automáticamente en pantallas móviles `< 640px` donde la columna única ya actúa como listado vertical).
+  - **Ordenación Sincronizada y Paginación SSR Unificada**: soporta orden manual **Drag & Drop** (`order_asc`), fecha o título, inyectando directamente los ítems paginados desde `PublicDownloadSlugHandler` en una única consulta SQL (cero doble query y cero duplicidad en `data-page`), sincronizada con Schema.org `CollectionPage` + `ItemList` y rutas limpias `/descargas/pagina/{N}`.
 
 ### 5.2. Plantilla de Ficha Individual (`/panel/descargas/item-builder`)
 - **Arquitectura híbrida 8/12 + Ancho Completo**:

@@ -16,6 +16,9 @@ Todos los cambios notables de **CMS SSR (Laravel + Vue + Inertia)** se documenta
   - Inyección crítica SSR (`--logo-height` y `--logo-height-mobile`) sin saltos de layout (`CLS = 0`), alturas mínimas elásticas (`min-h-*`) en las 4 disposiciones de `PublicHeader` y reducción proporcional automática en modo `shrink_on_scroll`.
 - **Selector de Tamaño Visual del Título en Páginas Básicas (`title_size`)**:
   - Permite elegir en `Paginas/Create` y `Paginas/Edit` la escala tipográfica visual (`OPCIONES_TAMANO_VISUAL`) para páginas estáticas sin Page Builder (ej. *Política de privacidad* y *Política de cookies*), conservando el `<h1>` semántico para SEO.
+- **Vista Listado, Conmutador Grid/Listado en Page Builder y Simplificación de Ajustes en Descargas (`ElementGridArticles`, `ElementGridInspector`, `DownloadSettingsDialog`, `PublicDownloadSlugHandler`)**:
+  - Incorporados el selector de disposición inicial (`Cuadrícula` / `Listado horizontal`) y el conmutador interactivo público `Cuadrícula | Listado` directamente en el bloque de Descargas del Page Builder.
+  - Simplificado el modal del panel a **Ajustes Globales y SEO** (eliminando pestañas visuales duplicadas que colisionaban con el maquetador) y unificada la consulta paginada SSR en `PublicDownloadSlugHandler` para suprimir la doble query SQL y evitar duplicar `descargas.data` en `data-page`.
 
 ### Correcciones, Rendimiento Multimedia y Seguridad CSP
 - **Estabilidad de Vídeo HTML5, Galerías Ligeras y Entrega Stateless de Imágenes (`ElementVideo`, `ElementGallery`, `/media/render`)**:
@@ -27,12 +30,13 @@ Todos los cambios notables de **CMS SSR (Laravel + Vue + Inertia)** se documenta
   - Sustituido `v-text` por `v-html` sanitizado con `sanitizeInlineCss()` (`useSanitize.js`) en los 14 componentes estructurales y modulares del Builder, evitando que `@vue/server-renderer` escape selectores CSS hijos (`>` -> `&gt;`) o comillas en el HTML SSR inicial y neutralizando cierres `</style>` contra inyección XSS.
 - **Sincronización Anti-FOUC de `frontend_default_theme` en `<head>` (`CspInlineScripts`)**:
   - Añadidas las variantes `PUBLIC_THEME_USER_CHOICE_LIGHT`, `PUBLIC_THEME_USER_CHOICE_DARK` y `PUBLIC_THEME_USER_CHOICE_SYSTEM` junto con `CspInlineScripts::publicThemeScript()` y sus hashes `SHA-256` en `publicHashes()`, eliminando cualquier destello de tema en primeras visitas tanto en páginas públicas como en `404.blade.php`.
-- **Aislamiento de `public/sitemap.xml` frente a PHPUnit y Sincronización en Autopublicación (`SeoService`, `routes/console.php`)**:
+- **Aislamiento de `public/sitemap.xml` y Redis RAM frente a PHPUnit, y Sincronización en Autopublicación (`SeoService`, `PublicResponseCache`, `TestCase`, `routes/console.php`)**:
+  - Añadido blindaje global en `Tests\TestCase` y `PublicResponseCache::resolverStoreSeguro()` para aislar `cache.stores.redis` al driver `'array'` durante PHPUnit, impidiendo que las peticiones de prueba almacenen HTML ficticio en el demonio Redis real de producción.
   - Añadido `SeoService::sitemapFilePath()` para desviar la generación del sitemap a `storage/framework/testing/sitemap.xml` durante la ejecución de pruebas (`APP_ENV=testing` / `runningUnitTests()`), evitando que los observadores disparados sobre SQLite `:memory:` sobrescriban el `public/sitemap.xml` real en servidores de producción, además de deduplicar callables en `SeoService::registerSitemapExtender()`.
   - Actualizada la tarea programada de autopublicación de artículos (`routes/console.php`, cada 5 min) para que, cuando se publique al menos un artículo programado (`$publicados > 0`), invalide `CacheInvalidationService::limpiarCachePublica()` y regenere `sitemap.xml` en el acto sin esperar al cron diario de las `03:00`.
 - **Higiene de Fixtures en Pruebas de Seguridad (`DownloadVaultAndStrategyTest`)**:
   - Sustituidos los payloads simulados de rechazo de *Magic Bytes* y *Zip Slip* por cadenas de texto inocuas para evitar falsos positivos heurísticos en escáneres de seguridad de servidor (Imunify360 / ImunifyAV) manteniendo el 100 % de cobertura de validación.
-- **Suite de Pruebas**: ampliada a **249 pruebas automatizadas (1.236 aserciones)**.
+- **Suite de Pruebas**: ampliada a **250 pruebas automatizadas (1.290 aserciones)**.
 
 ---
 

@@ -520,6 +520,17 @@ class DownloadsModuleFeatureTest extends TestCase
         $hotlinkRes->assertRedirect(DownloadSetting::cached()->publicItemUrl($item->slug));
         $this->flushHeaders();
 
+        // 2b. Escudo Anti-Bots / Rastreadores IA y Scrapers: bloquea con 403 y jamás incrementa contadores
+        foreach (['Mozilla/5.0 (compatible; GPTBot/1.0)', 'ClaudeBot/1.0', 'python-requests/2.31.0', 'curl/8.5.0'] as $botUa) {
+            $this->withHeaders(['User-Agent' => $botUa])
+                ->get("/download-vault/{$item->slug}/request")
+                ->assertForbidden()
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+        $this->flushHeaders();
+        $this->assertSame(0, $item->fresh()->downloads_count);
+        $this->assertSame(0, (int) DownloadSetting::query()->value('total_downloads_all_time'));
+
         // 3. Petición legítima desde una IP genera firma ligada a esa IP; otra IP distinta recibe 403 Forbidden
         $legitReq = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
             ->get("/download-vault/{$item->slug}/request");
@@ -555,6 +566,106 @@ class DownloadsModuleFeatureTest extends TestCase
 
         $this->assertSame(1, \App\Modules\Downloads\Models\DownloadLog::count());
         $this->assertSame(1, $item->fresh()->downloads_count);
+    }
+
+    #[Test]
+    public function soporta_ajustes_simplificados_vista_listado_en_builder_y_paginacion_ssr_sin_doble_payload(): void
+    {
+        for ($i = 1; $i <= 5; $i++) {
+            $this->actingAs($this->admin)->post(route('downloads.admin.store'), [
+                'title'             => "Plugin Lista {$i}",
+                'short_description' => "Descripción plugin {$i}",
+                'version'           => "1.0.{$i}",
+                'access_type'       => 'free',
+                'status'            => 'published',
+                'package_file'      => $this->crearUploadedZip("plugin-lista-{$i}.zip"),
+            ]);
+        }
+
+        // 1. El diálogo simplificado de Ajustes y SEO guarda sin requerir campos heredados de columnas/tarjetas
+        $this->actingAs($this->admin)->put(route('downloads.admin.settings.update'), [
+            'page_title'                  => 'Catálogo YOOtheme',
+            'slug'                        => 'descargas',
+            'description'                 => 'Repositorio unificado.',
+            'icon'                        => 'pi pi-download',
+            'public_visibility'           => 'public',
+            'use_builder_layout'          => true,
+            'per_page'                    => 4,
+            'show_breadcrumb'             => true,
+            'show_downloads_count_public' => false,
+            'seo_title'                   => 'Descargas Oficiales SEO',
+            'seo_description'             => 'Meta descripción oficial.',
+        ])->assertSessionHasNoErrors();
+
+        // 2. Guardar portada en Page Builder con disposición inicial 'list' y conmutador Grid/Listado activo
+        $builderListLayout = [
+            'version'  => '1.0',
+            'sections' => [
+                [
+                    'id'   => 'sec_dl_list',
+                    'rows' => [
+                        [
+                            'id'      => 'row_dl_list',
+                            'layout'  => '1',
+                            'columns' => [
+                                [
+                                    'id'       => 'col_dl_list',
+                                    'width'    => ['xs' => '1/1', 'lg' => '1/1'],
+                                    'elements' => [
+                                        [
+                                            'id'      => 'el_dl_list_grid',
+                                            'type'    => 'grid_articles',
+                                            'content' => [
+                                                'mode'                => 'dynamic',
+                                                'download_card_mode'  => 'download_card',
+                                                'default_view_mode'   => 'list',
+                                                'allow_view_toggle'   => true,
+                                                'columns_desktop'     => 3,
+                                                'dynamic_binding'     => [
+                                                    'source'   => 'downloads',
+                                                    'order_by' => 'order_asc',
+                                                    'limit'    => 12,
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $this->actingAs($this->admin)->put(route('downloads.admin.builder.update'), [
+            'layout_json' => $builderListLayout,
+        ])->assertSessionHasNoErrors();
+
+        auth()->guard('web')->logout();
+
+        // 3. Página 1: descargas.data viaja vacío (sin duplicar data-page) mientras resolved_data trae los 4 ítems de la página 1
+        $this->get('/descargas')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Downloads/Index')
+                ->where('descargas.data', [])
+                ->where('descargas.meta.total', 5)
+                ->where('descargas.meta.last_page', 2)
+                ->has('catalogo.layout_json.sections.0.rows.0.columns.0.elements.0.resolved_data', 4)
+                ->where('catalogo.layout_json.sections.0.rows.0.columns.0.elements.0.content.default_view_mode', 'list')
+                ->where('catalogo.layout_json.sections.0.rows.0.columns.0.elements.0.content.allow_view_toggle', true)
+            );
+
+        // 4. Página 2 (/descargas/pagina/2): pagina limpiamente el 5º elemento y aborta con 404 en /pagina/3
+        $this->get('/descargas/pagina/2')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('descargas.meta.current_page', 2)
+                ->has('catalogo.layout_json.sections.0.rows.0.columns.0.elements.0.resolved_data', 1)
+                ->where('catalogo.layout_json.sections.0.rows.0.columns.0.elements.0.resolved_data.0.title', 'Plugin Lista 5')
+            );
+
+        $this->get('/descargas/pagina/3')->assertNotFound();
     }
 
     private function crearUploadedZip(string $clientName): UploadedFile

@@ -7,7 +7,7 @@
  * presets visuales, proporciones de imagen, gap dinámico y mapeo de campos estándar y extra.
  */
 import { Link, router } from '@inertiajs/vue3';
-import { computed, inject, ref, onMounted, onUnmounted, useId } from 'vue';
+import { computed, inject, ref, watch, onMounted, onUnmounted, useId } from 'vue';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
 import { useListAutoExpire } from '@/Composables/useAutoExpire';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
@@ -164,6 +164,28 @@ const parsedCustomAttributes = computed(() => {
 
 const mode = computed(() => props.content?.mode || 'dynamic');
 
+// Modo Tarjeta Rica nativa para fuentes de Descargas (con soporte de vista Grid y Listado)
+const usarTarjetaDescargaRica = computed(() => {
+    const isDownloadsSource = props.content?.dynamic_binding?.source === 'downloads';
+    const cardMode = props.content?.download_card_mode || 'download_card';
+    return isDownloadsSource && cardMode === 'download_card';
+});
+
+const downloadViewMode = ref(
+    props.content?.default_view_mode === 'list' ? 'list' : 'grid'
+);
+
+watch(
+    () => props.content?.default_view_mode,
+    (nuevoModo) => {
+        downloadViewMode.value = nuevoModo === 'list' ? 'list' : 'grid';
+    }
+);
+
+const esVistaListaActiva = computed(() =>
+    usarTarjetaDescargaRica.value && downloadViewMode.value === 'list'
+);
+
 // Margen superior e inferior del bloque general del grid
 const marginTopClass = computed(() => {
     const mt = props.content?.margin_top || 'none';
@@ -204,6 +226,10 @@ const gapClass = computed(() => {
 
 // Clases responsivas de columnas y alineación de cuadrícula (flex-wrap cuando se activa alineación centrada o derecha)
 const columnsClass = computed(() => {
+    if (esVistaListaActiva.value) {
+        return `builder-element-grid flex flex-col ${gapClass.value}`;
+    }
+
     const gridAlign = props.content?.grid_align || 'left';
     
     if (gridAlign === 'center' || gridAlign === 'right') {
@@ -259,6 +285,10 @@ const columnsClass = computed(() => {
 
 // Estilos dinámicos de tarjetas cuando el grid está centrado (para centrar elementos sueltos en filas incompletas)
 const itemStyle = computed(() => {
+    if (esVistaListaActiva.value) {
+        return {};
+    }
+
     const gridAlign = props.content?.grid_align || 'left';
     if (gridAlign !== 'center' && gridAlign !== 'right') {
         return {};
@@ -588,7 +618,8 @@ const iconMarginTopClass = computed(() => {
 // Ordenación reactiva de artículos dinámicos (Orden del Backend, Orden Manual Drag&Drop, Alfabético, Fecha de Publicación)
 const sortedDynamicArticles = computed(() => {
     const rawData = Array.isArray(props.resolvedData) ? [...props.resolvedData] : [];
-    const orderBy = props.content?.dynamic_binding?.order_by || props.content?.order_by || 'published_at_desc';
+    const defaultOrder = props.content?.dynamic_binding?.source === 'downloads' ? 'order_asc' : 'published_at_desc';
+    const orderBy = props.content?.dynamic_binding?.order_by || props.content?.order_by || defaultOrder;
 
     // 'default' / 'backend': respetar el orden que el backend ya aplicó sin re-ordenar localmente
     if (orderBy === 'default' || orderBy === 'backend') {
@@ -689,12 +720,11 @@ const itemsToDisplay = computed(() => {
     return [];
 });
 
-// Modo Tarjeta Rica nativa para fuentes de Descargas (con peso ZIP, compatibilidad, subtítulo y descarga rápida)
-const usarTarjetaDescargaRica = computed(() => {
-    const isDownloadsSource = props.content?.dynamic_binding?.source === 'downloads';
-    const cardMode = props.content?.download_card_mode || 'download_card';
-    return isDownloadsSource && cardMode === 'download_card';
-});
+const mostrarConmutadorVista = computed(() =>
+    usarTarjetaDescargaRica.value &&
+    Boolean(props.content?.allow_view_toggle) &&
+    itemsToDisplay.value.length > 0
+);
 
 const downloadCardConfig = computed(() => {
     const customBtnOverride = props.content?.dynamic_mapping?.button_text_override;
@@ -734,15 +764,57 @@ const downloadCardConfig = computed(() => {
         <!-- Inyección de CSS de gradientes de fondo de tarjeta -->
         <component :is="'style'" v-if="cardBgCss" v-html="sanitizeInlineCss(cardBgCss)" />
         <component :is="'style'" v-if="customCss" v-html="customCss" />
-        <!-- Encabezado opcional de la Sección Grid -->
+        <!-- Encabezado opcional de la Sección Grid y/o Conmutador interactivo Grid / Listado -->
         <div
-            v-if="props.content?.grid_header_title"
-            :class="['mb-6 w-full flex flex-col', textAlignClass]"
-            v-bind="gridHeaderAnimAttrs"
-            :style="gridHeaderAnimStyle"
+            v-if="props.content?.grid_header_title || mostrarConmutadorVista"
+            :class="[
+                'mb-6 w-full flex flex-col sm:flex-row sm:items-end gap-4',
+                props.content?.grid_header_title ? 'justify-between' : 'justify-end',
+            ]"
+            v-bind="props.content?.grid_header_title ? gridHeaderAnimAttrs : {}"
+            :style="props.content?.grid_header_title ? gridHeaderAnimStyle : {}"
         >
-            <component :is="gridHeaderTag" :class="[gridHeaderSizeClass, 'text-zinc-900 dark:text-zinc-100']" :style="gridHeaderStyle" v-html="sanitize(props.content.grid_header_title)" />
-            <p v-if="props.content?.grid_header_subtitle" class="text-xs sm:text-sm text-zinc-500 mt-1" v-html="sanitize(props.content.grid_header_subtitle)" />
+            <div v-if="props.content?.grid_header_title" :class="['flex flex-col', textAlignClass]">
+                <component :is="gridHeaderTag" :class="[gridHeaderSizeClass, 'text-zinc-900 dark:text-zinc-100']" :style="gridHeaderStyle" v-html="sanitize(props.content.grid_header_title)" />
+                <p v-if="props.content?.grid_header_subtitle" class="text-xs sm:text-sm text-zinc-500 mt-1" v-html="sanitize(props.content.grid_header_subtitle)" />
+            </div>
+
+            <!-- Conmutador interactivo Grid / Listado (oculto en móvil donde 1 columna ya actúa como listado vertical) -->
+            <div
+                v-if="mostrarConmutadorVista"
+                class="hidden sm:inline-flex items-center gap-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/90 p-1 border border-zinc-200/80 dark:border-zinc-700/80 shrink-0 self-end"
+                role="group"
+                aria-label="Cambiar modo de vista del catálogo"
+            >
+                <button
+                    type="button"
+                    @click="downloadViewMode = 'grid'"
+                    :aria-pressed="downloadViewMode === 'grid'"
+                    :class="[
+                        'px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer',
+                        downloadViewMode === 'grid'
+                            ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
+                    ]"
+                >
+                    <i class="pi pi-th-large text-xs" />
+                    <span>Cuadrícula</span>
+                </button>
+                <button
+                    type="button"
+                    @click="downloadViewMode = 'list'"
+                    :aria-pressed="downloadViewMode === 'list'"
+                    :class="[
+                        'px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer',
+                        downloadViewMode === 'list'
+                            ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
+                    ]"
+                >
+                    <i class="pi pi-list text-xs" />
+                    <span>Listado</span>
+                </button>
+            </div>
         </div>
 
         <div
@@ -761,7 +833,7 @@ const downloadCardConfig = computed(() => {
                 <DownloadCard
                     v-if="usarTarjetaDescargaRica && item._rawDownload"
                     :item="item._rawDownload"
-                    view-mode="grid"
+                    :view-mode="esVistaListaActiva ? 'list' : 'grid'"
                     :title-tag="titleTag"
                     :card-config="downloadCardConfig"
                     :extra-card-class="(props.content?.card_bg_gradient_light || props.content?.card_bg_gradient_dark) ? 'grid-card-bg' : ''"

@@ -259,6 +259,50 @@ const opcionesMapeoIcono = computed(() => {
                 />
             </div>
 
+            <!-- Disposición Cuadrícula vs Listado Horizontal (exclusivo para Catálogo de Descargas) -->
+            <div
+                v-if="esFuenteDescargas && (elementoSeleccionado.content?.download_card_mode || 'download_card') === 'download_card'"
+                class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5"
+            >
+                <div>
+                    <label class="block text-[11px] font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                        Disposición Inicial (Grid o Listado)
+                    </label>
+                    <Select
+                        :modelValue="elementoSeleccionado.content?.default_view_mode || 'grid'"
+                        @update:modelValue="(val) => {
+                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
+                            elementoSeleccionado.content.default_view_mode = val;
+                        }"
+                        :options="[
+                            { label: 'Cuadrícula (Grid de tarjetas)', value: 'grid' },
+                            { label: 'Listado detallado (Filas horizontales)', value: 'list' }
+                        ]"
+                        optionLabel="label"
+                        optionValue="value"
+                        class="w-full text-xs"
+                    />
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <div>
+                        <span class="block text-[11px] font-semibold text-emerald-950 dark:text-emerald-200">
+                            Conmutador público Grid / Listado
+                        </span>
+                        <span class="block text-[10px] text-emerald-800/80 dark:text-emerald-300/80">
+                            Permite al visitante alternar la vista en la página
+                        </span>
+                    </div>
+                    <ToggleSwitch
+                        :modelValue="Boolean(elementoSeleccionado.content?.allow_view_toggle)"
+                        @update:modelValue="(val) => {
+                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
+                            elementoSeleccionado.content.allow_view_toggle = val;
+                        }"
+                    />
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                     <label class="block text-[11px] font-semibold mb-1">Cols Escritorio</label>

@@ -83,11 +83,11 @@ class DownloadCatalogService
     }
 
     /**
-     * Listado paginado público para SSR (solo elementos publicados y ordenados por `order`).
+     * Listado paginado público para SSR (solo elementos publicados, respetando el criterio de ordenación).
      */
-    public function listarPublicados(int $perPage = 12, int $pageNumber = 1): LengthAwarePaginator
+    public function listarPublicados(int $perPage = 12, int $pageNumber = 1, string $orderBy = 'order_asc'): LengthAwarePaginator
     {
-        return DownloadItem::publicados()
+        $query = DownloadItem::publicados()
             ->select([
                 'id',
                 'title',
@@ -112,10 +112,28 @@ class DownloadCatalogService
                 'is_featured',
                 'downloads_count',
                 'updated_at',
-            ])
-            ->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
-            ->paginate($perPage, ['*'], 'page', $pageNumber);
+            ]);
+
+        switch ($orderBy) {
+            case 'published_at_desc':
+                $query->orderByDesc('published_at')->orderByDesc('id');
+                break;
+            case 'published_at_asc':
+                $query->orderBy('published_at', 'asc')->orderBy('id', 'asc');
+                break;
+            case 'title_asc':
+                $query->orderBy('title', 'asc')->orderByDesc('id');
+                break;
+            case 'title_desc':
+                $query->orderBy('title', 'desc')->orderByDesc('id');
+                break;
+            case 'order_asc':
+            default:
+                $query->orderBy('order', 'asc')->orderByDesc('published_at');
+                break;
+        }
+
+        return $query->paginate($perPage, ['*'], 'page', $pageNumber);
     }
 
     /**

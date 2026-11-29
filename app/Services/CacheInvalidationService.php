@@ -33,10 +33,12 @@ class CacheInvalidationService
                 ])->flush();
             }
 
-            try {
-                Cache::store('redis')->tags([PublicResponseCache::CACHE_TAG])->flush();
-            } catch (\Throwable) {
-                // Fallback silencioso si el almacén redis es igual al almacén por defecto
+            if (!(app()->runningUnitTests() || app()->environment('testing')) || config('cache.stores.redis.driver') === 'array') {
+                try {
+                    Cache::store('redis')->tags([PublicResponseCache::CACHE_TAG])->flush();
+                } catch (\Throwable) {
+                    // Fallback silencioso si el almacén redis es igual al almacén por defecto
+                }
             }
 
             // 2. Limpiar la caché de configuración global del sitio

@@ -188,7 +188,7 @@ PASS  Tests\Feature\SecurityHeadersTest
 PASS  Tests\Feature\PublicResponseCacheTest
 PASS  Tests\Feature\SeoCanonicalAndDuplicateUrlsTest
 ...
-Tests:    249 passed (1236 assertions)
+Tests:    250 passed (1290 assertions)
 Duration: ~12s
 ```
 

@@ -99,6 +99,20 @@ class DownloadDeliveryService
             'applebot',
             'amazonbot',
             'dataforseobot',
+            'ccbot',
+            'anthropic-ai',
+            'cohere-ai',
+            'google-extended',
+            'diffbot',
+            'blexbot',
+            'seznambot',
+            'scrapy',
+            'python-requests',
+            'python-urllib',
+            'go-http-client',
+            'headlesschrome',
+            'wget/',
+            'curl/',
         ];
 
         foreach ($botSignatures as $sig) {

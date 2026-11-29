@@ -15,6 +15,17 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
+        // Blindaje global de Redis: redirigir siempre el store 'redis' a memoria ('array') en todos los tests
+        // para que PublicResponseCache jamás contamine la memoria RAM de Redis en servidores de producción
+        config([
+            'cache.default'      => 'array',
+            'cache.stores.redis' => [
+                'driver'    => 'array',
+                'serialize' => false,
+            ],
+        ]);
+        \Illuminate\Support\Facades\Cache::purge('redis');
+
         return parent::setUpTraits();
     }
 }

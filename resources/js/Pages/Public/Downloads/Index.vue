@@ -123,6 +123,22 @@ const gridClasses = computed(() => {
 });
 
 const paginationLinks = computed(() => props.descargas?.meta?.links || []);
+
+// Comprueba si el diseño del Page Builder ya contiene un bloque explícito de paginación
+const layoutIncluyePaginacion = computed(() => {
+    const revisarFilas = (rows) => {
+        for (const row of rows || []) {
+            for (const col of row.columns || []) {
+                for (const el of col.elements || []) {
+                    if (el.type === 'pagination') return true;
+                    if (el.type === 'sublayout' && revisarFilas(el.content?.rows)) return true;
+                }
+            }
+        }
+        return false;
+    };
+    return (props.catalogo.layout_json?.sections || []).some((sec) => revisarFilas(sec.rows));
+});
 </script>
 
 <template>
@@ -155,6 +171,28 @@ const paginationLinks = computed(() => props.descargas?.meta?.links || []);
     <!-- MODO 1: Maquetación Visual del Page Builder -->
     <template v-if="usaBuilderVisual">
         <PageBuilderRenderer :layout="catalogo.layout_json" :key="`dl-builder-${currentPage}`" />
+
+        <!-- Paginación limpia SEO también activa en modo Builder cuando hay más de una página -->
+        <div
+            v-if="lastPage > 1 && paginationLinks.length && !layoutIncluyePaginacion"
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 flex justify-center items-center gap-1.5 flex-wrap"
+        >
+            <template v-for="(link, index) in paginationLinks" :key="index">
+                <span
+                    v-if="link.active"
+                    :style="{ backgroundColor: 'var(--btn-primary-bg, var(--primary-color, #10b981))', color: 'var(--btn-primary-text, #ffffff)' }"
+                    class="px-4 py-2 text-xs rounded-xl font-bold shadow-sm select-none"
+                    v-html="link.label"
+                />
+                <Link
+                    v-else-if="link.url"
+                    :href="getRutaInterna(link.url)"
+                    preserve-scroll
+                    class="px-4 py-2 text-xs rounded-xl font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors no-underline"
+                    v-html="link.label"
+                />
+            </template>
+        </div>
     </template>
 
     <!-- MODO 2: Catálogo Configurable con Controles Granulares -->

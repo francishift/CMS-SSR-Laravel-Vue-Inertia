@@ -109,9 +109,10 @@ class PublicResponseCache
         $normalizedUrl = $this->normalizarUrlParaCache($request);
         $cacheKey = 'pub_resp:' . md5($normalizedUrl . '_' . $isInertia . '_' . $request->getScheme());
 
-        // 3. Intentar obtener la respuesta desde Redis
+        // 3. Intentar obtener la respuesta desde el almacén de caché (aislado de Redis real en testing)
+        $storeName = $this->resolverStoreSeguro();
         try {
-            $cachedData = Cache::store('redis')->tags([self::CACHE_TAG])->get($cacheKey);
+            $cachedData = Cache::store($storeName)->tags([self::CACHE_TAG])->get($cacheKey);
 
             if ($cachedData && is_array($cachedData)) {
                 $response = response($cachedData['content'], $cachedData['status']);
@@ -144,7 +145,7 @@ class PublicResponseCache
             try {
                 $ttl = $this->calcularTtl();
 
-                Cache::store('redis')->tags([self::CACHE_TAG])->put($cacheKey, [
+                Cache::store($storeName)->tags([self::CACHE_TAG])->put($cacheKey, [
                     'content'      => $response->getContent(),
                     'status'       => $response->getStatusCode(),
                     'content_type' => $response->headers->get('Content-Type'),
@@ -322,5 +323,17 @@ class PublicResponseCache
         }
 
         return false;
+    }
+
+    /**
+     * Garantiza que en entorno de pruebas nunca se escriba en un demonio Redis real de producción.
+     */
+    private function resolverStoreSeguro(): string
+    {
+        if ((app()->runningUnitTests() || app()->environment('testing')) && config('cache.stores.redis.driver') !== 'array') {
+            return 'array';
+        }
+
+        return 'redis';
     }
 }
