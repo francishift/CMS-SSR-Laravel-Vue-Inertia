@@ -314,41 +314,59 @@ const badgeAccentStyle = {
                 </div>
 
                 <div
-                    v-if="mostrarBoton"
+                    v-if="mostrarBoton || item.demo_url"
                     :class="[
-                        'flex items-center gap-2',
+                        'flex flex-wrap items-center gap-2',
                         (!esModoLista && cfg.card_text_align === 'center' && !mostrarMeta) ? 'mx-auto' : 'ml-auto',
                     ]"
                 >
                     <a
-                        v-if="puedeDescargaRapida"
-                        :href="item.download_request_url"
-                        rel="nofollow"
-                        data-builder-nav-direct="true"
-                        :class="['inline-flex items-center gap-1.5 rounded-xl font-bold hover:opacity-90 transition-opacity no-underline', btnPaddingClass]"
-                        :style="mainButtonStyle"
-                        :title="`Descargar ${item.title}`"
-                    >
-                        <i class="pi pi-download text-[11px]" />
-                        <span>Descargar</span>
-                    </a>
-
-                    <component
-                        :is="usarInertiaEnFicha ? Link : 'a'"
-                        :href="usarInertiaEnFicha ? rutaFichaInterna : item.url"
+                        v-if="item.demo_url"
+                        :href="item.demo_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         data-builder-nav-direct="true"
                         :class="[
-                            'inline-flex items-center gap-1.5 rounded-xl font-semibold transition-colors no-underline',
+                            'inline-flex items-center gap-1.5 rounded-xl font-semibold border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline',
                             btnPaddingClass,
-                            puedeDescargaRapida
-                                ? 'border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                                : '',
                         ]"
-                        :style="!puedeDescargaRapida ? mainButtonStyle : undefined"
+                        :title="`Ver demo en vivo de ${item.title}`"
                     >
-                        <span>{{ cfg.custom_button_text || (puedeDescargaRapida ? 'Detalles' : 'Ver ficha') }}</span>
-                        <i class="pi pi-arrow-right text-[11px]" />
-                    </component>
+                        <i class="pi pi-desktop text-[11px]" />
+                        <span>{{ esModoLista ? 'Ver Demo en Vivo' : 'Demo' }}</span>
+                    </a>
+
+                    <template v-if="mostrarBoton">
+                        <a
+                            v-if="puedeDescargaRapida"
+                            :href="item.download_request_url"
+                            rel="nofollow"
+                            data-builder-nav-direct="true"
+                            :class="['inline-flex items-center gap-1.5 rounded-xl font-bold hover:opacity-90 transition-opacity no-underline', btnPaddingClass]"
+                            :style="mainButtonStyle"
+                            :title="`Descargar ${item.title}`"
+                        >
+                            <i class="pi pi-download text-[11px]" />
+                            <span>Descargar</span>
+                        </a>
+
+                        <component
+                            :is="usarInertiaEnFicha ? Link : 'a'"
+                            :href="usarInertiaEnFicha ? rutaFichaInterna : item.url"
+                            data-builder-nav-direct="true"
+                            :class="[
+                                'inline-flex items-center gap-1.5 rounded-xl font-semibold transition-colors no-underline',
+                                btnPaddingClass,
+                                puedeDescargaRapida
+                                    ? 'border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                    : '',
+                            ]"
+                            :style="!puedeDescargaRapida ? mainButtonStyle : undefined"
+                        >
+                            <span>{{ cfg.custom_button_text || (puedeDescargaRapida ? 'Detalles' : 'Ver ficha') }}</span>
+                            <i class="pi pi-arrow-right text-[11px]" />
+                        </component>
+                    </template>
                 </div>
             </div>
         </div>
