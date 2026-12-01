@@ -59,6 +59,7 @@ class PublicResponseCache
         'email',
         'mail',
         'download-vault',
+        'api',
     ];
 
     /**
@@ -115,19 +116,29 @@ class PublicResponseCache
             $cachedData = Cache::store($storeName)->tags([self::CACHE_TAG])->get($cacheKey);
 
             if ($cachedData && is_array($cachedData)) {
-                $response = response($cachedData['content'], $cachedData['status']);
+                $expectedSig = $this->firmarEntradaCache(
+                    (string) ($cachedData['content'] ?? ''),
+                    (int) ($cachedData['status'] ?? 200),
+                    (string) ($cachedData['content_type'] ?? ''),
+                    !empty($cachedData['is_inertia'])
+                );
 
-                if (!empty($cachedData['content_type'])) {
-                    $response->headers->set('Content-Type', $cachedData['content_type']);
+                // Verificar firma HMAC-SHA256 contra manipulación externa en entornos Redis compartidos
+                if (!empty($cachedData['sig']) && hash_equals($expectedSig, (string) $cachedData['sig'])) {
+                    $response = response($cachedData['content'], $cachedData['status']);
+
+                    if (!empty($cachedData['content_type'])) {
+                        $response->headers->set('Content-Type', $cachedData['content_type']);
+                    }
+
+                    if (!empty($cachedData['is_inertia'])) {
+                        $response->headers->set('X-Inertia', 'true');
+                    }
+
+                    $response->headers->set('X-Response-Cache', 'HIT (Redis RAM)');
+
+                    return $response;
                 }
-
-                if (!empty($cachedData['is_inertia'])) {
-                    $response->headers->set('X-Inertia', 'true');
-                }
-
-                $response->headers->set('X-Response-Cache', 'HIT (Redis RAM)');
-
-                return $response;
             }
         } catch (\Throwable $e) {
             // Si Redis falla por cualquier motivo, continuar normalmente sin interrumpir la web
@@ -140,16 +151,34 @@ class PublicResponseCache
         /** @var Response $response */
         $response = $next($request);
 
-        // 5. Guardar en Redis si la respuesta fue exitosa (HTTP 200 OK)
-        if ($response->getStatusCode() === 200 && !empty($response->getContent())) {
+        // 5. Guardar en Redis únicamente si la respuesta es pública, anónima tras StartSession y HTTP 200 OK
+        $cacheControl = strtolower((string) $response->headers->get('Cache-Control', ''));
+        $contentType  = strtolower((string) $response->headers->get('Content-Type', ''));
+        $esTipoValido = $request->header('X-Inertia')
+            ? str_contains($contentType, 'application/json')
+            : ($contentType === '' || str_contains($contentType, 'text/html'));
+
+        if (
+            $response->getStatusCode() === 200
+            && !empty($response->getContent())
+            && !Auth::check()
+            && !str_contains($cacheControl, 'no-store')
+            && $esTipoValido
+        ) {
             try {
                 $ttl = $this->calcularTtl();
 
+                $rawContent  = (string) $response->getContent();
+                $statusInt   = $response->getStatusCode();
+                $respMime    = (string) $response->headers->get('Content-Type', '');
+                $respInertia = $response->headers->has('X-Inertia');
+
                 Cache::store($storeName)->tags([self::CACHE_TAG])->put($cacheKey, [
-                    'content'      => $response->getContent(),
-                    'status'       => $response->getStatusCode(),
-                    'content_type' => $response->headers->get('Content-Type'),
-                    'is_inertia'   => $response->headers->has('X-Inertia'),
+                    'content'      => $rawContent,
+                    'status'       => $statusInt,
+                    'content_type' => $respMime,
+                    'is_inertia'   => $respInertia,
+                    'sig'          => $this->firmarEntradaCache($rawContent, $statusInt, $respMime, $respInertia),
                 ], $ttl);
 
                 $response->headers->set('X-Response-Cache', 'MISS (Stored in Redis)');
@@ -335,5 +364,16 @@ class PublicResponseCache
         }
 
         return 'redis';
+    }
+
+    /**
+     * Genera la firma criptográfica HMAC-SHA256 de una respuesta cacheada usando APP_KEY.
+     */
+    private function firmarEntradaCache(string $content, int $status, string $contentType, bool $isInertia): string
+    {
+        $secret = (string) config('app.key', 'cms-public-cache');
+        $flag   = $isInertia ? '1' : '0';
+
+        return hash_hmac('sha256', "{$status}|{$contentType}|{$flag}|{$content}", $secret);
     }
 }

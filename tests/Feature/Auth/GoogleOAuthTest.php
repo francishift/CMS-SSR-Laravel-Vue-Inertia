@@ -36,7 +36,7 @@ class GoogleOAuthTest extends TestCase
         $socialiteUser->shouldReceive('getName')->andReturn($name);
 
         $provider = Mockery::mock(GoogleProvider::class);
-        $provider->shouldReceive('stateless')->andReturnSelf();
+        $provider->shouldReceive('stateless')->zeroOrMoreTimes()->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($socialiteUser);
 
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);

@@ -30,7 +30,7 @@ class BienvenidaUsuario extends Notification
             ->line('Tus credenciales de acceso son:')
             ->line("**Correo electrónico:** {$notifiable->email}")
             ->line("**Contraseña temporal:** {$this->passwordTemporal}")
-            ->action('Acceder al panel', url('/login'))
+            ->action('Acceder al panel', route('login'))
             ->line('Por seguridad, te recomendamos cambiar tu contraseña tras el primer acceso.')
             ->line('Si no esperabas este mensaje, ignóralo o contacta con el administrador.')
             ->salutation("El equipo de {$appName}");

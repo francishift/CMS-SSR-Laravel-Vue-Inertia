@@ -203,7 +203,7 @@ class DownloadDeliveryService
 
         // Si el servidor tiene configurado X-Accel-Redirect en Nginx, delegar el envío binario en C sin ocupar PHP-FPM
         $accelPrefix = trim((string) config('downloads.delivery.x_accel_redirect_prefix', ''));
-        if ($accelPrefix !== '') {
+        if ($accelPrefix !== '' && preg_match('/\A[a-zA-Z0-9_\/-]+\.bin\z/', ltrim($filePath, '/')) === 1 && !str_contains($filePath, '..')) {
             $internalUri = '/' . trim($accelPrefix, '/') . '/' . ltrim($filePath, '/');
             $headers['X-Accel-Redirect'] = $internalUri;
 

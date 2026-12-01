@@ -369,7 +369,8 @@ class FormController extends Controller
                 ];
                 foreach ($fieldNames as $name) {
                     $value = $submission->data[$name] ?? '';
-                    $row[] = is_array($value) ? implode(', ', $value) : $value;
+                    $rawCell = is_array($value) ? implode(', ', $value) : (string) $value;
+                    $row[] = $this->sanitizarCeldaCsv($rawCell);
                 }
                 fputcsv($file, $row, ';');
             }
@@ -429,7 +430,7 @@ class FormController extends Controller
             foreach ($submissions as $submission) {
                 $row = [
                     $submission->id,
-                    $submission->form?->name ?? '—',
+                    $this->sanitizarCeldaCsv((string) ($submission->form?->name ?? '—')),
                     $submission->created_at?->format('d/m/Y H:i') ?? '',
                     $submission->ip_address,
                     $submission->is_read ? 'Leído' : 'No leído',
@@ -437,7 +438,8 @@ class FormController extends Controller
                 ];
                 foreach ($fieldKeys as $key) {
                     $value = $submission->data[$key] ?? '';
-                    $row[] = is_array($value) ? implode(', ', $value) : $value;
+                    $rawCell = is_array($value) ? implode(', ', $value) : (string) $value;
+                    $row[] = $this->sanitizarCeldaCsv($rawCell);
                 }
                 fputcsv($file, $row, ';');
             }
@@ -452,5 +454,18 @@ class FormController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             'Cache-Control'       => 'no-store',
         ]);
+    }
+
+    /**
+     * Neutraliza fórmulas peligrosas (CSV Injection / CWE-1236) al exportar datos hacia hojas de cálculo.
+     */
+    private function sanitizarCeldaCsv(string $valor): string
+    {
+        $recortado = ltrim($valor, " ");
+        if ($recortado !== '' && in_array($recortado[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $valor;
+        }
+
+        return $valor;
     }
 }

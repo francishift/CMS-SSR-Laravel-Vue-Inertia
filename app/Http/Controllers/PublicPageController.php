@@ -36,7 +36,7 @@ class PublicPageController extends Controller
      */
     public function search(Request $request): Response
     {
-        $query = trim((string) $request->input('q', ''));
+        $query = mb_substr(trim((string) $request->input('q', '')), 0, 120);
         $settings = SiteSetting::cached();
 
         $articulosPayload = ['data' => []];
@@ -171,10 +171,6 @@ class PublicPageController extends Controller
             ->first();
 
         if ($page) {
-            if ($request->wantsJson()) {
-                return $this->pageContent($slug);
-            }
-
             $breadcrumb = [
                 ['name' => 'Inicio', 'url' => url('/')],
                 ['name' => $page->title, 'url' => url("/{$page->slug}")],

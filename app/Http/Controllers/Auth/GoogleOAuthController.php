@@ -45,12 +45,12 @@ class GoogleOAuthController extends Controller
     public function callback(Request $request)
     {
         try {
-            $googleUser = Socialite::driver('google')->stateless()->user();
+            // Validación con estado OAuth2 en sesión (protege contra Login CSRF)
+            $googleUser = Socialite::driver('google')->user();
         } catch (\Throwable $e) {
             Log::warning('OAuth Google: error al obtener datos del usuario', [
                 'error'     => $e->getMessage(),
                 'exception' => get_class($e),
-                'trace'     => $e->getTraceAsString(),
                 'ip'        => $request->ip(),
             ]);
 
@@ -60,7 +60,21 @@ class GoogleOAuthController extends Controller
             );
         }
 
-        // Buscar usuario existente por email (case-insensitive)
+        // Exigir que el proveedor confirme explícitamente la propiedad verificada del correo
+        $rawClaims = is_array($googleUser->user ?? null) ? $googleUser->user : [];
+        if (array_key_exists('email_verified', $rawClaims) && $rawClaims['email_verified'] !== true) {
+            Log::warning('OAuth Google: correo no verificado en Google rechazado', [
+                'email' => $googleUser->getEmail(),
+                'ip'    => $request->ip(),
+            ]);
+
+            return redirect()->route('login')->with(
+                'error',
+                'Tu cuenta de Google debe tener el correo electrónico verificado.'
+            );
+        }
+
+        // Buscar usuario existente por email
         $user = User::where('email', $googleUser->getEmail())->first();
 
         // Si el email no existe en la BD, rechazar el acceso
@@ -90,9 +104,20 @@ class GoogleOAuthController extends Controller
             );
         }
 
-        // Vincular el google_id si es la primera vez que el usuario usa OAuth
+        // Vincular el google_id la primera vez o verificar coincidencia exacta si ya existía
+        $incomingGoogleId = (string) $googleUser->getId();
         if (! $user->google_id) {
-            $user->update(['google_id' => $googleUser->getId()]);
+            $user->update(['google_id' => $incomingGoogleId]);
+        } elseif (! hash_equals((string) $user->google_id, $incomingGoogleId)) {
+            Log::warning('OAuth Google: discrepancia de google_id detectada', [
+                'user_id' => $user->id,
+                'ip'      => $request->ip(),
+            ]);
+
+            return redirect()->route('login')->with(
+                'error',
+                'La identidad de Google no coincide con la cuenta vinculada.'
+            );
         }
 
         // Autenticar al usuario con "remember" activado

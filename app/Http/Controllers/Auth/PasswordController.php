@@ -24,6 +24,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // Invalidar sesiones concurrentes en otros dispositivos tras cambiar la contraseña
+        \Illuminate\Support\Facades\Auth::logoutOtherDevices($validated['password']);
+
         return back();
     }
 }

@@ -84,5 +84,34 @@ class PublicResponseCacheTest extends TestCase
         $thirdResponse->assertOk();
         $thirdResponse->assertHeader('X-Response-Cache', 'HIT (Redis RAM)');
     }
+
+    #[Test]
+    public function nunca_almacena_en_redis_una_respuesta_generada_por_un_usuario_autenticado(): void
+    {
+        SiteSetting::create([
+            'site_name' => 'CMS Admin No Cache',
+        ]);
+
+        Page::create([
+            'title' => 'Portada',
+            'slug' => 'portada',
+            'status' => 'published',
+            'is_home' => true,
+        ]);
+
+        $admin = \App\Models\User::factory()->create(['active' => true]);
+
+        // 1. El usuario autenticado visita la portada cuando la caché está vacía
+        $adminResponse = $this->actingAs($admin)->get('/');
+        $adminResponse->assertOk();
+        $adminResponse->assertHeaderMissing('X-Response-Cache');
+
+        // 2. El siguiente visitante anónimo debe experimentar un MISS real (no recibir jamás el HTML del admin)
+        auth()->logout();
+        $this->flushSession();
+        $cleanGuestResponse = $this->get('/');
+        $cleanGuestResponse->assertOk();
+        $cleanGuestResponse->assertHeader('X-Response-Cache', 'MISS (Stored in Redis)');
+    }
 }
 

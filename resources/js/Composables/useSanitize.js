@@ -9,7 +9,7 @@
  *   const { sanitize } = useSanitize();
  *   const htmlSeguro = sanitize(htmlPeligroso);
  */
-import DOMPurify from 'dompurify';
+import DOMPurify from 'isomorphic-dompurify';
 
 export const COOKIES_BUTTON_HTML = '<button type="button" class="cc-shortcode-btn" data-cc-shortcode="true"><i class="pi pi-shield"></i> Preferencias de cookies</button>';
 
@@ -195,7 +195,6 @@ export function useSanitize() {
     function sanitize(html) {
         if (!html || typeof html !== 'string') return '';
         const procesado = normalizarEventosInlineHtml(resolverShortcodes(html));
-        if (typeof window === 'undefined') return procesado;
         return DOMPurify.sanitize(procesado, PURIFY_CONFIG);
     }
 

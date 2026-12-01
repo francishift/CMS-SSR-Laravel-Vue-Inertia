@@ -3,7 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if(request()->is("panel*", "acceso*", "login*", "register*", "forgot-password*", "reset-password*", "confirm-password*", "password*", "logout*", "verify-email*", "auth/google*", "oauth/google*", "*builder/preview-frame*"))
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @endif
 
     @inertiaHead
 

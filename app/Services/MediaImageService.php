@@ -221,16 +221,38 @@ class MediaImageService
      */
     public function getOrGenerateVariant(string $relativePath, array $options = []): ?array
     {
-        // Limpiar y normalizar la ruta relativa
-        $cleanPath = ltrim(str_replace(['/storage/', 'storage/'], '', $relativePath), '/');
-        $absoluteSourcePath = storage_path('app/public/' . $cleanPath);
+        // Defensa anti-Path Traversal: rechazar bytes nulos, barras invertidas y saltos de directorio
+        if ($relativePath === '' || str_contains($relativePath, "\0") || str_contains($relativePath, '..') || str_contains($relativePath, '\\')) {
+            return null;
+        }
 
-        if (!file_exists($absoluteSourcePath)) {
+        // Limpiar y normalizar la ruta relativa confinándola estrictamente a storage/app/public
+        $cleanPath = ltrim(str_replace(['/storage/', 'storage/'], '', $relativePath), '/');
+        if ($cleanPath === '' || str_contains($cleanPath, '..')) {
+            return null;
+        }
+
+        $publicRootReal = realpath(storage_path('app/public'));
+        $absoluteSourcePath = realpath(storage_path('app/public/' . $cleanPath));
+
+        if (
+            $publicRootReal === false
+            || $absoluteSourcePath === false
+            || !is_file($absoluteSourcePath)
+            || !is_readable($absoluteSourcePath)
+            || !str_starts_with($absoluteSourcePath, $publicRootReal . DIRECTORY_SEPARATOR)
+        ) {
+            return null;
+        }
+
+        // Lista blanca estricta de extensiones gráficas permitidas (impide servir archivos no-imagen)
+        $ext = strtolower(pathinfo($absoluteSourcePath, PATHINFO_EXTENSION));
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'svg', 'ico'];
+        if (!in_array($ext, $allowedExtensions, true)) {
             return null;
         }
 
         // Si es SVG, GIF animado o ICO, retornar el archivo original directamente
-        $ext = strtolower(pathinfo($absoluteSourcePath, PATHINFO_EXTENSION));
         if ($ext === 'svg' || $ext === 'gif' || $ext === 'ico') {
             $mime = match ($ext) {
                 'svg' => 'image/svg+xml',
@@ -245,9 +267,17 @@ class MediaImageService
             ];
         }
 
-        // Opciones por defecto: WebP al 90% de calidad (alta definición sin artefactos)
-        $width   = isset($options['w']) ? (int) $options['w'] : null;
-        $height  = isset($options['h']) ? (int) $options['h'] : null;
+        // Verificar que el archivo origen rasterizado sea realmente una imagen antes de procesar o servir
+        $detectedMime = strtolower((string) (@mime_content_type($absoluteSourcePath) ?: ''));
+        if (!str_starts_with($detectedMime, 'image/')) {
+            return null;
+        }
+
+        // Opciones por defecto acotadas (techo 2560px para impedir agotamiento de RAM/disco)
+        $rawWidth  = isset($options['w']) && (int) $options['w'] > 0 ? (int) $options['w'] : null;
+        $rawHeight = isset($options['h']) && (int) $options['h'] > 0 ? (int) $options['h'] : null;
+        $width   = $rawWidth !== null ? max(16, min(2560, $rawWidth)) : null;
+        $height  = $rawHeight !== null ? max(16, min(2560, $rawHeight)) : null;
         $fit     = in_array($options['fit'] ?? '', ['cover', 'contain', 'scale']) ? $options['fit'] : 'scale';
         $quality = isset($options['q']) ? max(10, min(100, (int) $options['q'])) : 90;
         $format  = strtolower($options['f'] ?? 'webp');

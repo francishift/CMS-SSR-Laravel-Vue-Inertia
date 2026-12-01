@@ -46,7 +46,7 @@ class StoreDownloadItemRequest extends FormRequest
             'access_type'            => ['required', 'string', Rule::in(array_keys(DownloadItem::tiposAccesoDisponibles()))],
             'price_cents'            => ['nullable', 'integer', 'min:0', 'max:99999900'],
             'compare_at_price_cents' => ['nullable', 'integer', 'min:0', 'max:99999900'],
-            'currency'               => ['nullable', 'string', 'size:3', 'alpha'],
+            'currency'               => ['nullable', 'string', Rule::in(['EUR', 'USD', 'GBP'])],
             'license_type'           => ['nullable', 'string', 'max:120'],
             'external_product_id'    => ['nullable', 'string', 'max:191'],
             'status'                 => ['required', 'string', Rule::in(array_keys(DownloadItem::estadosDisponibles()))],

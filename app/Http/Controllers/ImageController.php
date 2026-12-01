@@ -21,7 +21,7 @@ class ImageController extends Controller
     {
         $src = $request->input('src');
 
-        if (!$src || !is_string($src)) {
+        if (!$src || !is_string($src) || strlen($src) > 512) {
             abort(404, 'Imagen no especificada');
         }
 
@@ -41,6 +41,10 @@ class ImageController extends Controller
 
         $response = new BinaryFileResponse($variant['path']);
         $response->headers->set('Content-Type', $variant['mime']);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        if ($variant['mime'] === 'image/svg+xml') {
+            $response->headers->set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        }
         $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');
         $response->headers->set('X-Image-Cache', $variant['hit'] ? 'HIT (Disk Cache)' : 'MISS (Generated)');
 

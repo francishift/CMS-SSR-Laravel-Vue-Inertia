@@ -43,8 +43,15 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credentials = [
+            'email'    => (string) $this->input('email'),
+            'password' => (string) $this->input('password'),
+            'active'   => true,
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->ipThrottleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -56,19 +63,22 @@ class LoginRequest extends FormRequest
 
     /**
      * Verifica que la petición de login no haya superado el límite de intentos.
-     * Protección contra ataques de fuerza bruta: máximo 5 intentos.
+     * Protección contra fuerza bruta por cuenta (5) y password spraying por IP (20).
      *
      * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5) && ! RateLimiter::tooManyAttempts($this->ipThrottleKey(), 20)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(
+            RateLimiter::availableIn($this->throttleKey()),
+            RateLimiter::availableIn($this->ipThrottleKey())
+        );
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -79,11 +89,18 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Genera la clave única de throttle para esta petición.
-     * Combina email + IP para un control granular del rate limiting.
+     * Genera la clave única de throttle para esta petición (email + IP).
      */
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    /**
+     * Clave global por IP contra ataques de password spraying sobre múltiples correos.
+     */
+    public function ipThrottleKey(): string
+    {
+        return 'login-ip|' . (string) $this->ip();
     }
 }

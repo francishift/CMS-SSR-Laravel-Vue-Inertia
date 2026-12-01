@@ -609,7 +609,10 @@ class SeoService
             '@graph'   => array_values($this->graphNodes),
         ];
 
-        $json = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode(
+            $payload,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
 
         return "<script type=\"application/ld+json\">{$json}</script>";
     }
@@ -634,7 +637,7 @@ class SeoService
             Schema::breadcrumbList()
                 ->itemListElement($listItems)
                 ->toArray(),
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         );
     }
 

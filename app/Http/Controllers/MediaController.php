@@ -144,8 +144,8 @@ class MediaController extends Controller
                 $request->validate([
                     $fieldName => [
                         'required', 'file',
-                        'mimes:jpeg,png,jpg,webp,avif,gif,svg,xml,ico',
-                        'mimetypes:image/jpeg,image/png,image/jpg,image/webp,image/avif,image/gif,image/svg+xml,text/xml,application/xml,text/plain,image/x-icon,image/vnd.microsoft.icon,image/ico',
+                        'mimes:jpeg,png,jpg,webp,avif,gif,svg,ico',
+                        'mimetypes:image/jpeg,image/png,image/jpg,image/webp,image/avif,image/gif,image/svg+xml,image/svg,image/x-icon,image/vnd.microsoft.icon,image/ico',
                         'max:30720', // 30 MB
                     ],
                 ], [
@@ -158,7 +158,7 @@ class MediaController extends Controller
 
             $file = $request->file($fieldName);
 
-            // Sanitizar SVGs para prevenir XSS
+            // Sanitizar SVGs con DOMDocument para prevenir XSS, SMIL y XXE
             if (str_contains(strtolower($file->getMimeType() ?: ''), 'svg') || strtolower($file->getClientOriginalExtension()) === 'svg') {
                 $this->sanitizarSvg($file);
             }
@@ -197,7 +197,7 @@ class MediaController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al guardar el archivo en el servidor: ' . $e->getMessage(),
+                'message' => 'No se pudo procesar ni almacenar el archivo en el servidor.',
             ], 500);
         }
     }
@@ -412,25 +412,83 @@ class MediaController extends Controller
     }
 
     /**
-     * Sanitizar archivos SVG para prevenir ataques XSS.
-     * Elimina scripts, event handlers y elementos peligrosos.
+     * Sanitizar archivos SVG con DOMDocument para prevenir XSS, SMIL, referencias externas y XXE.
      */
     private function sanitizarSvg(mixed $file): void
     {
-        $contenido = file_get_contents($file->getRealPath());
+        $realPath = $file->getRealPath();
+        $contenido = (string) file_get_contents($realPath);
 
-        // Eliminar etiquetas <script>, <foreignObject>, <use> con href externo
-        $contenido = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $contenido);
-        $contenido = preg_replace('/<foreignObject\b[^>]*>.*?<\/foreignObject>/is', '', $contenido);
+        // Rechazar declaraciones DOCTYPE / ENTITY para impedir ataques XXE o Billion Laughs
+        if (preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $contenido) === 1) {
+            throw ValidationException::withMessages([
+                'file' => 'El archivo SVG contiene declaraciones DTD/ENTITY no permitidas por seguridad.',
+            ]);
+        }
 
-        // Eliminar atributos de eventos (onload, onclick, onerror, etc.)
-        $contenido = preg_replace('/\s+on\w+\s*=\s*["\'][^"\']*["\']/i', '', $contenido);
-        $contenido = preg_replace('/\s+on\w+\s*=\s*[^\s>]*/i', '', $contenido);
+        $prevErrors = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument();
+        $loaded = $dom->loadXML($contenido, LIBXML_NONET | LIBXML_NOCDATA | LIBXML_COMPACT);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
 
-        // Eliminar javascript: en atributos href/xlink:href
-        $contenido = preg_replace('/(?:href|xlink:href)\s*=\s*["\']javascript:[^"\']*["\']/i', '', $contenido);
+        if (!$loaded || !$dom->documentElement || strtolower($dom->documentElement->localName ?? '') !== 'svg') {
+            throw ValidationException::withMessages([
+                'file' => 'El archivo enviado no es un documento SVG válido.',
+            ]);
+        }
 
-        // Escribir el archivo sanitizado de vuelta
-        file_put_contents($file->getRealPath(), $contenido);
+        $forbiddenTags = [
+            'script', 'foreignobject', 'iframe', 'object', 'embed', 'audio', 'video',
+            'animate', 'animatemotion', 'animatetransform', 'set', 'handler', 'listener',
+        ];
+
+        $xpath = new \DOMXPath($dom);
+        foreach ($xpath->query('//*') ?: [] as $node) {
+            if (!($node instanceof \DOMElement)) {
+                continue;
+            }
+
+            $tagName = strtolower($node->localName ?: $node->nodeName);
+            if (in_array($tagName, $forbiddenTags, true)) {
+                $node->parentNode?->removeChild($node);
+                continue;
+            }
+
+            if ($node->hasAttributes()) {
+                $attrsToRemove = [];
+                foreach ($node->attributes as $attr) {
+                    $attrName = strtolower($attr->nodeName);
+                    $attrLocal = strtolower($attr->localName ?: $attr->nodeName);
+                    $attrVal = trim(preg_replace('/[\x00-\x20]+/', '', $attr->nodeValue ?? '') ?? '');
+
+                    if (str_starts_with($attrName, 'on') || str_starts_with($attrLocal, 'on')) {
+                        $attrsToRemove[] = $attr->nodeName;
+                        continue;
+                    }
+
+                    if (in_array($attrLocal, ['href', 'src'], true) || $attrName === 'xlink:href') {
+                        $lowerVal = strtolower($attrVal);
+                        // Solo permitir anclas internas (#id) en SVG para evitar carga externa o javascript:/data:
+                        if (!str_starts_with($lowerVal, '#')) {
+                            $attrsToRemove[] = $attr->nodeName;
+                        }
+                    }
+                }
+
+                foreach ($attrsToRemove as $rmName) {
+                    $node->removeAttribute($rmName);
+                }
+            }
+        }
+
+        $cleanXml = $dom->saveXML($dom->documentElement);
+        if (!is_string($cleanXml) || $cleanXml === '') {
+            throw ValidationException::withMessages([
+                'file' => 'No se pudo sanitizar el documento SVG.',
+            ]);
+        }
+
+        file_put_contents($realPath, $cleanXml);
     }
 }

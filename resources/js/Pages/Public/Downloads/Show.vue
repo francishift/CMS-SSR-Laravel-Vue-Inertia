@@ -110,35 +110,6 @@ const migasPadre = computed(() => {
             </div>
         </div>
 
-        <!-- Barra rápida discreta para Administradores cuando la ficha es pública -->
-        <div
-            v-else-if="descarga.admin_edit_url || urlBuilderItemConMuestra"
-            class="mb-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/80 px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-300 flex flex-wrap items-center justify-between gap-2"
-        >
-            <div class="flex items-center gap-2 font-medium">
-                <i class="pi pi-wrench text-emerald-600 dark:text-emerald-400" />
-                <span>Acciones rápidas de Administrador:</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a
-                    v-if="descarga.admin_edit_url"
-                    :href="descarga.admin_edit_url"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:border-emerald-500 transition-colors no-underline"
-                >
-                    <i class="pi pi-pencil text-[11px]" />
-                    <span>Editar textos / ZIP</span>
-                </a>
-                <a
-                    v-if="urlBuilderItemConMuestra"
-                    :href="urlBuilderItemConMuestra"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors no-underline"
-                >
-                    <i class="pi pi-palette text-[11px]" />
-                    <span>Maquetar Ficha en Builder</span>
-                </a>
-            </div>
-        </div>
-
         <!-- Migas de pan (solo ruta padre: Inicio / Descargas, sin repetir el nombre del artículo) -->
         <nav v-if="catalogo.show_breadcrumb !== false && migasPadre.length" aria-label="Breadcrumb" class="mb-6 text-sm text-zinc-500 dark:text-zinc-400">
             <template v-for="(crumb, idx) in migasPadre" :key="idx">

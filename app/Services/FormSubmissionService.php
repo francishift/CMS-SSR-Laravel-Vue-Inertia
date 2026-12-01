@@ -148,23 +148,20 @@ class FormSubmissionService
      */
     private function validateTurnstile(Request $request): void
     {
-        $token = $request->input('turnstile_token') ?? $request->input('cf-turnstile-response');
+        $siteKey   = trim((string) config('services.turnstile.site_key', ''));
+        $secretKey = trim((string) config('services.turnstile.secret_key', ''));
 
-        if (empty($token)) {
-            // Fail-safe: si el widget no pudo renderizarse en el cliente
-            // (red, extensiones, Cloudflare caído), permitir el envío.
-            // Las demás capas (honeypot, CSRF, rate limiting) siguen activas.
-            Log::info('Turnstile: envío sin token recibido (widget posiblemente no cargó)', [
-                'ip' => $request->ip(),
-            ]);
+        if ($secretKey === '' || $siteKey === '') {
+            Log::warning('Turnstile no configurado completamente en services.turnstile; omitiendo validación.');
             return;
         }
 
-        $secretKey = config('services.turnstile.secret_key');
+        $token = trim((string) ($request->input('turnstile_token') ?? $request->input('cf-turnstile-response') ?? ''));
 
-        if (empty($secretKey)) {
-            Log::warning('Turnstile secret key no configurada en services.turnstile.secret_key.');
-            return;
+        if ($token === '') {
+            throw ValidationException::withMessages([
+                'turnstile' => 'Por favor, completa la verificación de seguridad anti-spam antes de enviar.',
+            ]);
         }
 
         try {
@@ -293,25 +290,32 @@ class FormSubmissionService
                     $userEmail = trim((string) ($submission->data[$campoEmail] ?? ''));
 
                     if (!empty($userEmail) && filter_var($userEmail, FILTER_VALIDATE_EMAIL)) {
-                        $subject = $this->renderVariables(
-                            $form->email_user_subject ?: 'Hemos recibido tu solicitud',
-                            $form,
-                            $submission,
-                            $fieldMap
-                        );
+                        // Limitar autorespuestas por dirección de destino (máx. 3 por hora) contra abuso de rebote SMTP
+                        $autoReplyKey = 'form-autoreply:' . sha1(mb_strtolower($userEmail));
+                        if (!\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($autoReplyKey, 3)) {
+                            \Illuminate\Support\Facades\RateLimiter::hit($autoReplyKey, 3600);
 
-                        $body = $this->renderVariables(
-                            $form->email_user_template ?: '<p>Hemos recibido tu consulta y nos pondremos en contacto contigo lo antes posible.</p>',
-                            $form,
-                            $submission,
-                            $fieldMap
-                        );
+                            $subject = html_entity_decode($this->renderVariables(
+                                $form->email_user_subject ?: 'Hemos recibido tu solicitud',
+                                $form,
+                                $submission,
+                                $fieldMap
+                            ), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            $subject = trim((string) str_replace(["\r", "\n"], ' ', strip_tags($subject)));
 
-                        Mail::to($userEmail)->send(
-                            new FormNotificationMail($form, $submission, $subject, $body, true)
-                        );
+                            $body = $this->renderVariables(
+                                $form->email_user_template ?: '<p>Hemos recibido tu consulta y nos pondremos en contacto contigo lo antes posible.</p>',
+                                $form,
+                                $submission,
+                                $fieldMap
+                            );
 
-                        $updates['email_sent_user'] = true;
+                            Mail::to($userEmail)->send(
+                                new FormNotificationMail($form, $submission, $subject, $body, true)
+                            );
+
+                            $updates['email_sent_user'] = true;
+                        }
                     }
                 }
             }

@@ -32,6 +32,7 @@ Route::get('/buscar', [PublicPageController::class, 'search'])->name('public.sea
 // Entrega estática ultrarrápida de variantes WebP sin bloqueo de sesión PHP ni sobrecarga de middlewares Inertia/Auth
 Route::get('/media/render', [\App\Http\Controllers\ImageController::class, 'render'])
     ->withoutMiddleware('web')
+    ->middleware('throttle:120,1')
     ->name('media.render');
 
 // Canales de Contacto Directo Seguro (Protección Anti-Bot y Anti-Scraping)
@@ -46,8 +47,13 @@ Route::middleware('throttle:10,1')->group(function () {
 
 // Envío público de formularios dinámicos (rate-limit: 5 envíos/min por IP)
 Route::post('/formularios/{slug}/enviar', [PublicFormController::class, 'submit'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:5,1')
     ->name('public.form.submit');
+
+// Inicialización ligera de cookie CSRF para envíos desde páginas públicas servidas desde caché Redis
+Route::get('/api/csrf-init', static fn () => response()->noContent()->header('Cache-Control', 'private, no-store, max-age=0'))
+    ->middleware('throttle:30,1')
+    ->name('public.csrf.init');
 
 // Obtener esquema público de un formulario por slug (para renderizar en el Builder público)
 Route::get('/api/formularios/{slug}', [PublicFormController::class, 'schema'])
@@ -146,13 +152,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('panel')->group(function () {
         Route::post('/{form}/duplicar', [FormController::class, 'duplicate'])->name('duplicate');
         Route::patch('/{form}/activar', [FormController::class, 'toggleActive'])->name('toggle-active');
         Route::delete('/{form}', [FormController::class, 'destroy'])->name('destroy');
-        // Bandeja de envíos por formulario específico
-        Route::get('/{form}/envios', [FormController::class, 'submissions'])->name('submissions');
-        Route::get('/{form}/envios/{submission}', [FormController::class, 'showSubmission'])->name('submissions.show');
-        Route::patch('/{form}/envios/{submission}/leer', [FormController::class, 'markRead'])->name('submissions.mark-read');
-        Route::patch('/{form}/envios/{submission}/spam', [FormController::class, 'markSpam'])->name('submissions.spam');
-        Route::delete('/{form}/envios/{submission}', [FormController::class, 'destroySubmission'])->name('submissions.destroy');
-        Route::get('/{form}/exportar-csv', [FormController::class, 'exportCsv'])->name('export-csv');
+        // Bandeja de envíos por formulario específico (con vinculación estricta padre->hijo)
+        Route::scopeBindings()->group(function () {
+            Route::get('/{form}/envios', [FormController::class, 'submissions'])->name('submissions');
+            Route::get('/{form}/envios/{submission}', [FormController::class, 'showSubmission'])->name('submissions.show');
+            Route::patch('/{form}/envios/{submission}/leer', [FormController::class, 'markRead'])->name('submissions.mark-read');
+            Route::patch('/{form}/envios/{submission}/spam', [FormController::class, 'markSpam'])->name('submissions.spam');
+            Route::delete('/{form}/envios/{submission}', [FormController::class, 'destroySubmission'])->name('submissions.destroy');
+            Route::get('/{form}/exportar-csv', [FormController::class, 'exportCsv'])->name('export-csv');
+        });
     });
 
     // Gestión de menús

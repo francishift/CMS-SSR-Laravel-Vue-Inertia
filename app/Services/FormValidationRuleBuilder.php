@@ -232,6 +232,9 @@ class FormValidationRuleBuilder
                 ? implode(',', $field['allowed_extensions'])
                 : $field['allowed_extensions'];
             $rules[] = 'mimes:' . $mimes;
+        } else {
+            // Lista blanca segura por defecto para impedir subida de ejecutables o scripts
+            $rules[] = 'mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx,txt,zip';
         }
     }
 

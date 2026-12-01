@@ -32,6 +32,11 @@ const parsedCustomAttributes = computed(() => {
     let match;
     while ((match = regex.exec(raw)) !== null) {
         const key = match[1];
+        const lowerKey = key.toLowerCase();
+        // Filtrar manejadores de eventos inline (on*) y srcdoc por seguridad y compatibilidad CSP
+        if (lowerKey.startsWith('on') || lowerKey === 'srcdoc') {
+            continue;
+        }
         const val = match[2] ?? match[3] ?? match[4] ?? '';
         attrs[key] = val;
     }
