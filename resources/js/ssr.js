@@ -117,9 +117,8 @@ const server = http.createServer(async (request, response) => {
 
         if (urlPath === '/shutdown') {
             response.writeHead(200, { 'Content-Type': 'application/json', Server: 'Inertia.js SSR' });
-            response.end(JSON.stringify({ status: 'SHUTTING_DOWN' }), () => {
-                process.exit(0);
-            });
+            response.end(JSON.stringify({ status: 'SHUTTING_DOWN' }));
+            setTimeout(() => process.exit(0), 30);
             return;
         }
 

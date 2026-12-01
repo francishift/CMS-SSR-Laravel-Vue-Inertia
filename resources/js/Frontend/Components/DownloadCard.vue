@@ -172,21 +172,21 @@ const mainButtonStyle = computed(() => {
     if (st === 'button_outline') {
         return {
             backgroundColor: 'transparent',
-            color: 'var(--btn-primary-bg, var(--primary-color, #10b981))',
-            border: '2px solid var(--btn-primary-bg, var(--primary-color, #10b981))',
+            color: 'var(--primary-color, #10b981)',
+            border: '2px solid var(--primary-color, #10b981)',
         };
     }
     if (st === 'link') {
         return {
             backgroundColor: 'transparent',
-            color: 'var(--btn-primary-bg, var(--primary-color, #10b981))',
+            color: 'var(--primary-color, #10b981)',
             paddingLeft: '0.25rem',
             paddingRight: '0.25rem',
         };
     }
     return {
-        backgroundColor: 'var(--btn-primary-bg, var(--primary-color, #10b981))',
-        color: 'var(--btn-primary-text, #ffffff)',
+        backgroundColor: 'var(--primary-color, #10b981)',
+        color: '#ffffff',
     };
 });
 
