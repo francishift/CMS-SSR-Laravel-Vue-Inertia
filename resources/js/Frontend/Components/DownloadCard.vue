@@ -52,7 +52,7 @@ const puedeDescargaRapida = computed(() =>
 // Superficie de tarjeta
 const cardClasses = computed(() => {
     const preset = cfg.value.card_style || 'default';
-    const base = 'group transition-all duration-300 overflow-hidden';
+    const base = 'relative cursor-pointer group transition-all duration-300 overflow-hidden';
 
     const surface = {
         shadow: 'bg-white dark:bg-zinc-900 rounded-2xl shadow-md hover:shadow-2xl border border-zinc-200/70 dark:border-zinc-800',
@@ -198,12 +198,18 @@ const badgeAccentStyle = {
 
 <template>
     <article :class="cardClasses">
-        <!-- Imagen / Ilustración SVG representativa -->
+        <!-- Enlace superpuesto que hace clicable el 100 % de la tarjeta hacia la vista detallada (compatible HTML5 + SSR) -->
         <component
-            v-if="mostrarImagen"
             :is="usarInertiaEnFicha ? Link : 'a'"
             :href="usarInertiaEnFicha ? rutaFichaInterna : item.url"
-            :class="['relative block no-underline overflow-hidden', imageBoxClasses]"
+            :aria-label="`Ver detalles de ${item.title}`"
+            class="no-link-style absolute inset-0 z-10 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color,#10b981)]"
+        />
+
+        <!-- Imagen / Ilustración SVG representativa -->
+        <div
+            v-if="mostrarImagen"
+            :class="['relative block overflow-hidden', imageBoxClasses]"
         >
             <div
                 :class="[
@@ -235,7 +241,7 @@ const badgeAccentStyle = {
                 </div>
 
                 <!-- Insignias superpuestas de Precio y Versión -->
-                <div v-if="mostrarBadges" class="absolute top-3 left-3 flex items-center gap-1.5 z-10">
+                <div v-if="mostrarBadges" class="absolute top-3 left-3 flex items-center gap-1.5 z-10 pointer-events-none">
                     <span
                         class="px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-sm backdrop-blur-md"
                         :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.8)', color: '#ffffff' }"
@@ -250,7 +256,7 @@ const badgeAccentStyle = {
                     </span>
                 </div>
             </div>
-        </component>
+        </div>
 
         <!-- Cuerpo de información y acciones -->
         <div class="p-5 flex flex-col justify-between flex-1 gap-4">
@@ -273,16 +279,10 @@ const badgeAccentStyle = {
                 <component
                     v-if="mostrarTitulo"
                     :is="resolvedTitleTag"
-                    :class="[itemTitleClasses, 'font-bold text-zinc-900 dark:text-zinc-100 leading-snug']"
+                    :class="[itemTitleClasses, 'font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[var(--primary-color,#10b981)] transition-colors leading-snug']"
                     :style="itemTitleStyle"
                 >
-                    <component
-                        :is="usarInertiaEnFicha ? Link : 'a'"
-                        :href="usarInertiaEnFicha ? rutaFichaInterna : item.url"
-                        class="no-underline text-inherit hover:text-[var(--primary-color,#10b981)] transition-colors"
-                    >
-                        {{ item.title }}
-                    </component>
+                    {{ item.title }}
                 </component>
 
                 <small
@@ -316,7 +316,7 @@ const badgeAccentStyle = {
                 <div
                     v-if="mostrarBoton || item.demo_url"
                     :class="[
-                        'flex flex-wrap items-center gap-2',
+                        'relative z-20 flex flex-wrap items-center gap-2',
                         (!esModoLista && cfg.card_text_align === 'center' && !mostrarMeta) ? 'mx-auto' : 'ml-auto',
                     ]"
                 >
@@ -327,7 +327,7 @@ const badgeAccentStyle = {
                         rel="noopener noreferrer"
                         data-builder-nav-direct="true"
                         :class="[
-                            'inline-flex items-center gap-1.5 rounded-xl font-semibold border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline',
+                            'no-link-style inline-flex items-center gap-1.5 rounded-xl font-semibold border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline',
                             btnPaddingClass,
                         ]"
                         :title="`Ver demo en vivo de ${item.title}`"
@@ -342,7 +342,7 @@ const badgeAccentStyle = {
                             :href="item.download_request_url"
                             rel="nofollow"
                             data-builder-nav-direct="true"
-                            :class="['inline-flex items-center gap-1.5 rounded-xl font-bold hover:opacity-90 transition-opacity no-underline', btnPaddingClass]"
+                            :class="['no-link-style inline-flex items-center gap-1.5 rounded-xl font-bold hover:opacity-90 transition-opacity no-underline', btnPaddingClass]"
                             :style="mainButtonStyle"
                             :title="`Descargar ${item.title}`"
                         >
@@ -355,10 +355,10 @@ const badgeAccentStyle = {
                             :href="usarInertiaEnFicha ? rutaFichaInterna : item.url"
                             data-builder-nav-direct="true"
                             :class="[
-                                'inline-flex items-center gap-1.5 rounded-xl font-semibold transition-colors no-underline',
+                                'no-link-style inline-flex items-center gap-1.5 rounded-xl font-semibold transition-colors no-underline',
                                 btnPaddingClass,
                                 puedeDescargaRapida
-                                    ? 'border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                    ? 'border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                                     : '',
                             ]"
                             :style="!puedeDescargaRapida ? mainButtonStyle : undefined"
