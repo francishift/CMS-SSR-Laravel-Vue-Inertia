@@ -240,19 +240,31 @@ const badgeAccentStyle = {
                     <i :class="[item.icon || 'pi pi-box', 'text-4xl']" />
                 </div>
 
-                <!-- Insignias superpuestas de Precio y Versión -->
-                <div v-if="mostrarBadges" class="absolute top-3 left-3 flex items-center gap-1.5 z-10 pointer-events-none">
+                <!-- Insignia izquierda: Versión -->
+                <div v-if="mostrarBadges && item.version" class="absolute top-3 left-3 flex items-center gap-1.5 z-10 pointer-events-none">
                     <span
-                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-sm backdrop-blur-md"
-                        :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.8)', color: '#ffffff' }"
-                    >
-                        {{ item.formatted_price }}
-                    </span>
-                    <span
-                        v-if="item.version"
-                        class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-white/90 dark:bg-zinc-900/90 text-zinc-800 dark:text-zinc-200 shadow-sm backdrop-blur-md"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-white/90 dark:bg-zinc-900/90 text-zinc-800 dark:text-zinc-200 shadow-sm backdrop-blur-md border border-zinc-200/60 dark:border-zinc-700/60"
                     >
                         v{{ item.version }}
+                    </span>
+                </div>
+
+                <!-- En modo Cuadrícula: Precio destacado arriba a la derecha de la tarjeta -->
+                <div
+                    v-if="mostrarBadges && !esModoLista && item.formatted_price"
+                    class="absolute top-3 right-3 flex items-center gap-1.5 z-10 pointer-events-none"
+                >
+                    <span
+                        v-if="item.compare_at_formatted_price"
+                        class="px-2 py-1 rounded-lg text-xs font-semibold line-through bg-white/90 dark:bg-zinc-900/90 text-zinc-500 dark:text-zinc-400 shadow-sm backdrop-blur-md"
+                    >
+                        {{ item.compare_at_formatted_price }}
+                    </span>
+                    <span
+                        class="px-3.5 py-1.5 rounded-xl text-sm font-extrabold tracking-tight shadow-md backdrop-blur-md"
+                        :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.85)', color: '#ffffff' }"
+                    >
+                        {{ item.formatted_price }}
                     </span>
                 </div>
             </div>
@@ -261,36 +273,56 @@ const badgeAccentStyle = {
         <!-- Cuerpo de información y acciones -->
         <div class="p-5 flex flex-col justify-between flex-1 gap-4">
             <div :class="['space-y-2 flex flex-col w-full', alignClasses]">
-                <!-- Si la imagen está oculta pero los badges están activos, mostrarlos arriba del título -->
-                <div v-if="!mostrarImagen && mostrarBadges" class="flex items-center gap-1.5 mb-1">
-                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
-                        {{ item.formatted_price }}
-                    </span>
-                    <span v-if="item.version" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                        v{{ item.version }}
-                    </span>
+                <!-- Cabecera superior del cuerpo con Precio destacado arriba a la derecha (en modo Listado o cuando la imagen está oculta) -->
+                <div class="flex items-start justify-between gap-4 w-full">
+                    <div :class="['space-y-1.5 flex flex-col min-w-0 flex-1', alignClasses]">
+                        <div v-if="!mostrarImagen && mostrarBadges && item.version" class="flex items-center gap-1.5 mb-0.5">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                                v{{ item.version }}
+                            </span>
+                        </div>
+
+                        <div v-if="mostrarMeta && item.compatibility" class="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 max-w-full">
+                            <i :class="[item.icon || 'pi pi-puzzle', 'text-xs text-[var(--primary-color,#10b981)] shrink-0']" />
+                            <span class="truncate">{{ item.compatibility }}</span>
+                        </div>
+
+                        <component
+                            v-if="mostrarTitulo"
+                            :is="resolvedTitleTag"
+                            :class="[itemTitleClasses, 'font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[var(--primary-color,#10b981)] transition-colors leading-snug']"
+                            :style="itemTitleStyle"
+                        >
+                            {{ item.title }}
+                        </component>
+
+                        <small
+                            v-if="mostrarTitulo && item.subtitle"
+                            class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 leading-snug"
+                        >
+                            {{ item.subtitle }}
+                        </small>
+                    </div>
+
+                    <!-- Precio muy visible arriba a la derecha de la tarjeta -->
+                    <div
+                        v-if="mostrarBadges && (esModoLista || !mostrarImagen) && item.formatted_price"
+                        class="shrink-0 flex items-center gap-2 pointer-events-none pt-0.5"
+                    >
+                        <span
+                            v-if="item.compare_at_formatted_price"
+                            class="text-xs sm:text-sm font-semibold text-zinc-400 dark:text-zinc-500 line-through whitespace-nowrap"
+                        >
+                            {{ item.compare_at_formatted_price }}
+                        </span>
+                        <span
+                            class="px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold tracking-tight shadow-sm whitespace-nowrap"
+                            :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.88)', color: '#ffffff' }"
+                        >
+                            {{ item.formatted_price }}
+                        </span>
+                    </div>
                 </div>
-
-                <div v-if="mostrarMeta && item.compatibility" class="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 max-w-full">
-                    <i :class="[item.icon || 'pi pi-puzzle', 'text-xs text-[var(--primary-color,#10b981)] shrink-0']" />
-                    <span class="truncate">{{ item.compatibility }}</span>
-                </div>
-
-                <component
-                    v-if="mostrarTitulo"
-                    :is="resolvedTitleTag"
-                    :class="[itemTitleClasses, 'font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[var(--primary-color,#10b981)] transition-colors leading-snug']"
-                    :style="itemTitleStyle"
-                >
-                    {{ item.title }}
-                </component>
-
-                <small
-                    v-if="mostrarTitulo && item.subtitle"
-                    class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 leading-snug -mt-1"
-                >
-                    {{ item.subtitle }}
-                </small>
 
                 <p
                     v-if="mostrarDescripcion && item.short_description"
