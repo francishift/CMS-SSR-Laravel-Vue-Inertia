@@ -19,6 +19,7 @@ class MenuItemResource extends JsonResource
             'menu_id'      => $this->menu_id,
             'parent_id'    => $this->parent_id,
             'title'        => $this->title,
+            'subtitle'     => $this->subtitle,
             'url'          => $this->url,
             'route_name'   => $this->route_name,
             'category_id'  => $this->category_id,

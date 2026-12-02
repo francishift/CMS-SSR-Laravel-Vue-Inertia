@@ -30,16 +30,17 @@ function esRutaActiva(rawUrl) {
     return false;
 }
 
-function getItemClass(rawUrl, isSubmenuButton = false) {
+function getItemClass(rawUrl, isSubmenuButton = false, hasSubtitle = false) {
     const active = esRutaActiva(rawUrl);
     const contrast = navContrastClass.value;
+    const pyClass = hasSubtitle ? 'py-1.5' : 'py-2';
     if (active) {
-        return ['header-nav-link header-nav-link-active px-3 py-2 rounded-lg text-sm font-bold bg-zinc-100/90 dark:bg-zinc-800/90 shadow-xs transition-all inline-flex items-center gap-2', contrast].filter(Boolean).join(' ');
+        return [`header-nav-link header-nav-link-active px-3 ${pyClass} rounded-lg text-sm font-bold bg-zinc-100/90 dark:bg-zinc-800/90 shadow-xs transition-all inline-flex items-center gap-2`, contrast].filter(Boolean).join(' ');
     }
     if (isSubmenuButton) {
-        return ['header-nav-link px-3 py-2 rounded-lg text-sm font-semibold group-hover:bg-zinc-100/70 dark:group-hover:bg-zinc-800/60 transition-all inline-flex items-center gap-1.5 cursor-pointer', contrast].filter(Boolean).join(' ');
+        return [`header-nav-link px-3 ${pyClass} rounded-lg text-sm font-semibold group-hover:bg-zinc-100/70 dark:group-hover:bg-zinc-800/60 transition-all inline-flex items-center gap-1.5 cursor-pointer`, contrast].filter(Boolean).join(' ');
     }
-    return ['header-nav-link px-3 py-2 rounded-lg text-sm font-semibold hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60 transition-all inline-flex items-center gap-2', contrast].filter(Boolean).join(' ');
+    return [`header-nav-link px-3 ${pyClass} rounded-lg text-sm font-semibold hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60 transition-all inline-flex items-center gap-2`, contrast].filter(Boolean).join(' ');
 }
 
 function getMobileItemClass(rawUrl) {
@@ -604,24 +605,30 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <!-- Enlace Principal (Sin hijos) -->
                         <template v-if="!item.children || !item.children.length">
                             <Link
-                                v-if="esNavegacionInertia(item.resolved_url)"
+                                v-if="esNavegacionInertia(item.resolved_url, item.target)"
                                 :href="getRutaInterna(item.resolved_url)"
                                 :rel="getRel(item)"
                                 prefetch="hover"
-                                :class="getItemClass(item.resolved_url)"
+                                :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                             >
-                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                <span>{{ item.title }}</span>
+                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                <span class="inline-flex flex-col items-start text-left">
+                                    <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                    <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                </span>
                             </Link>
                             <a
                                 v-else
                                 :href="item.resolved_url"
                                 :target="item.target || '_blank'"
                                 :rel="getRel(item, true)"
-                                :class="getItemClass(item.resolved_url)"
+                                :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                             >
-                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                <span>{{ item.title }}</span>
+                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                <span class="inline-flex flex-col items-start text-left">
+                                    <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                    <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                </span>
                             </a>
                         </template>
 
@@ -629,11 +636,14 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <template v-else>
                             <button
                                 type="button"
-                                :class="getItemClass(item.resolved_url, true)"
+                                :class="getItemClass(item.resolved_url, true, Boolean(item.subtitle))"
                             >
-                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                <span>{{ item.title }}</span>
-                                <i class="pi pi-chevron-down text-[10px] text-zinc-400 group-hover:rotate-180 transition-transform duration-200" />
+                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                <span class="inline-flex flex-col items-start text-left">
+                                    <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                    <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                </span>
+                                <i class="pi pi-chevron-down text-[10px] text-zinc-400 group-hover:rotate-180 transition-transform duration-200 shrink-0" />
                             </button>
 
                             <!-- Panel Flotante del Desplegable -->
@@ -641,23 +651,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                 <div class="p-2 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xl backdrop-blur-lg space-y-1">
                                     <template v-for="child in item.children" :key="child.id">
                                         <Link
-                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url)"
+                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url, child.target)"
                                             :href="getRutaInterna(child.resolved_url)"
                                             :rel="getRel(child)"
-                                            class="block px-3 py-2 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2"
+                                            class="px-3 py-2 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2"
                                         >
-                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                            <span>{{ child.title }}</span>
+                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </Link>
                                         <a
                                             v-else-if="child.is_active"
                                             :href="child.resolved_url"
                                             :target="child.target || '_blank'"
                                             :rel="getRel(child, true)"
-                                            class="block px-3 py-2 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2"
+                                            class="px-3 py-2 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2"
                                         >
-                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                            <span>{{ child.title }}</span>
+                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </a>
                                     </template>
                                 </div>
@@ -784,23 +800,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                 <nav class="flex items-center gap-2 flex-1 justify-end pe-6">
                     <div v-for="item in menuItemsSplit.izq" :key="item.id" class="relative group">
                         <Link
-                            v-if="esNavegacionInertia(item.resolved_url)"
+                            v-if="esNavegacionInertia(item.resolved_url, item.target)"
                             :href="getRutaInterna(item.resolved_url)"
                             :rel="getRel(item)"
-                            :class="getItemClass(item.resolved_url)"
+                            :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                         >
-                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                            <span>{{ item.title }}</span>
+                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                            <span class="inline-flex flex-col items-start text-left">
+                                <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                            </span>
                         </Link>
                         <a
                             v-else
                             :href="item.resolved_url"
                             :target="item.target || '_blank'"
                             :rel="getRel(item, true)"
-                            :class="getItemClass(item.resolved_url)"
+                            :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                         >
-                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                            <span>{{ item.title }}</span>
+                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                            <span class="inline-flex flex-col items-start text-left">
+                                <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                            </span>
                         </a>
                     </div>
                 </nav>
@@ -843,23 +865,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                     <nav class="flex items-center gap-2">
                         <div v-for="item in menuItemsSplit.der" :key="item.id" class="relative group">
                             <Link
-                                v-if="esNavegacionInertia(item.resolved_url)"
+                                v-if="esNavegacionInertia(item.resolved_url, item.target)"
                                 :href="getRutaInterna(item.resolved_url)"
                                 :rel="getRel(item)"
-                                :class="getItemClass(item.resolved_url)"
+                                :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                             >
-                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                <span>{{ item.title }}</span>
+                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                <span class="inline-flex flex-col items-start text-left">
+                                    <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                    <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                </span>
                             </Link>
                             <a
                                 v-else
                                 :href="item.resolved_url"
                                 :target="item.target || '_blank'"
                                 :rel="getRel(item, true)"
-                                :class="getItemClass(item.resolved_url)"
+                                :class="getItemClass(item.resolved_url, false, Boolean(item.subtitle))"
                             >
-                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                <span>{{ item.title }}</span>
+                                <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                <span class="inline-flex flex-col items-start text-left">
+                                    <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                    <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                </span>
                             </a>
                         </div>
                     </nav>
@@ -1015,15 +1043,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                 <nav class="flex items-center justify-center gap-6 pt-2">
                     <div v-for="item in menuItemsActivos" :key="item.id">
                         <Link
-                            v-if="esNavegacionInertia(item.resolved_url)"
+                            v-if="esNavegacionInertia(item.resolved_url, item.target)"
                             :href="getRutaInterna(item.resolved_url)"
                             :rel="getRel(item)"
-                            class="header-nav-link text-xs font-bold uppercase tracking-wider transition-colors"
+                            class="header-nav-link inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-colors"
                         >
-                            {{ item.title }}
+                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                            <span class="inline-flex flex-col items-start text-left">
+                                <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                <span v-if="item.subtitle" class="text-[9px] font-medium normal-case tracking-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                            </span>
                         </Link>
-                        <a v-else :href="item.resolved_url" :target="item.target || '_self'" :rel="getRel(item, item.target === '_blank')" class="header-nav-link text-xs font-bold uppercase tracking-wider transition-colors">
-                            {{ item.title }}
+                        <a
+                            v-else
+                            :href="item.resolved_url"
+                            :target="item.target || '_self'"
+                            :rel="getRel(item, item.target === '_blank')"
+                            class="header-nav-link inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-colors"
+                        >
+                            <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                            <span class="inline-flex flex-col items-start text-left">
+                                <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                <span v-if="item.subtitle" class="text-[9px] font-medium normal-case tracking-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                            </span>
                         </a>
                     </div>
                 </nav>
@@ -1046,14 +1088,17 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <div v-for="item in menuItemsActivos" :key="item.id">
                             <template v-if="!item.children || !item.children.length">
                                 <Link
-                                    v-if="esNavegacionInertia(item.resolved_url)"
+                                    v-if="esNavegacionInertia(item.resolved_url, item.target)"
                                     :href="getRutaInterna(item.resolved_url)"
                                     :rel="getRel(item)"
                                     @click="cerrarMenuMovilSuave"
                                     :class="getMobileItemClass(item.resolved_url)"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </Link>
                                 <a
                                     v-else
@@ -1063,8 +1108,11 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     @click="cerrarMenuMovilSuave"
                                     :class="getMobileItemClass(item.resolved_url)"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </a>
                             </template>
 
@@ -1075,22 +1123,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold text-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-zinc-900/80 transition-colors text-left"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)]" />
-                                        <span>{{ item.title }}</span>
+                                        <i v-if="item.icon" :class="item.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                        <span class="inline-flex flex-col items-start text-left">
+                                            <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                            <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                        </span>
                                     </div>
-                                    <i :class="[submenusAbiertos[item.id] ? 'rotate-180' : '', 'pi pi-chevron-down text-xs transition-transform duration-200 text-zinc-400']" />
+                                    <i :class="[submenusAbiertos[item.id] ? 'rotate-180' : '', 'pi pi-chevron-down text-xs transition-transform duration-200 text-zinc-400 shrink-0']" />
                                 </button>
 
                                 <div v-if="submenusAbiertos[item.id]" class="ps-6 space-y-1 border-l-2 border-zinc-200 dark:border-zinc-800 ms-3 my-1">
                                     <template v-for="child in item.children" :key="child.id">
                                         <Link
-                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url)"
+                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url, child.target)"
                                             :href="getRutaInterna(child.resolved_url)"
                                             :rel="getRel(child)"
                                             @click="cerrarMenuMovilSuave"
-                                            class="block px-3 py-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                                            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                                         >
-                                            {{ child.title }}
+                                            <i v-if="child.icon" :class="child.icon" class="text-[11px] text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </Link>
                                         <a
                                             v-else-if="child.is_active"
@@ -1098,9 +1153,13 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                             :target="child.target || '_blank'"
                                             :rel="getRel(child, true)"
                                             @click="cerrarMenuMovilSuave"
-                                            class="block px-3 py-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                                            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                                         >
-                                            {{ child.title }}
+                                            <i v-if="child.icon" :class="child.icon" class="text-[11px] text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </a>
                                     </template>
                                 </div>
@@ -1248,14 +1307,17 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                             <!-- Ítem Sin Hijos -->
                             <template v-if="!item.children || !item.children.length">
                                 <Link
-                                    v-if="esNavegacionInertia(item.resolved_url)"
+                                    v-if="esNavegacionInertia(item.resolved_url, item.target)"
                                     :href="getRutaInterna(item.resolved_url)"
                                     :rel="getRel(item)"
                                     @click="cerrarMenuMovilSuave"
                                     :class="getMobileItemClass(item.resolved_url)"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)]" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)] shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </Link>
                                 <a
                                     v-else
@@ -1265,8 +1327,11 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     @click="cerrarMenuMovilSuave"
                                     :class="getMobileItemClass(item.resolved_url)"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)]" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)] shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </a>
                             </template>
 
@@ -1278,22 +1343,29 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-semibold text-base text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors text-left"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)]" />
-                                        <span>{{ item.title }}</span>
+                                        <i v-if="item.icon" :class="item.icon" class="text-sm text-[var(--primary-color,#10b981)] shrink-0" />
+                                        <span class="inline-flex flex-col items-start text-left">
+                                            <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                            <span v-if="item.subtitle" class="text-[10px] font-medium leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                        </span>
                                     </div>
-                                    <i :class="[submenusAbiertos[item.id] ? 'rotate-180' : '', 'pi pi-chevron-down text-xs transition-transform duration-200 text-zinc-400']" />
+                                    <i :class="[submenusAbiertos[item.id] ? 'rotate-180' : '', 'pi pi-chevron-down text-xs transition-transform duration-200 text-zinc-400 shrink-0']" />
                                 </button>
 
                                 <div v-if="submenusAbiertos[item.id]" class="ps-6 space-y-1 border-l-2 border-zinc-200 dark:border-zinc-800 ms-3">
                                     <template v-for="child in item.children" :key="child.id">
                                         <Link
-                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url)"
+                                            v-if="child.is_active && esNavegacionInertia(child.resolved_url, child.target)"
                                             :href="getRutaInterna(child.resolved_url)"
                                             :rel="getRel(child)"
                                             @click="cerrarMenuMovilSuave"
-                                            class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                                            class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                                         >
-                                            {{ child.title }}
+                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </Link>
                                         <a
                                             v-else-if="child.is_active"
@@ -1301,9 +1373,13 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                             :target="child.target || '_blank'"
                                             :rel="getRel(child, true)"
                                             @click="cerrarMenuMovilSuave"
-                                            class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                                            class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                                         >
-                                            {{ child.title }}
+                                            <i v-if="child.icon" :class="child.icon" class="text-xs text-[var(--primary-color,#10b981)] shrink-0" />
+                                            <span class="inline-flex flex-col items-start text-left">
+                                                <span :class="child.subtitle ? 'leading-none' : ''">{{ child.title }}</span>
+                                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ child.subtitle }}</span>
+                                            </span>
                                         </a>
                                     </template>
                                 </div>

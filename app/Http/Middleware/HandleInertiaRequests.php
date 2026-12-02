@@ -294,6 +294,7 @@ class HandleInertiaRequests extends Middleware
                     ->map(fn ($item) => [
                         'id'           => $item->id,
                         'title'        => $item->title,
+                        'subtitle'     => $item->subtitle,
                         'resolved_url' => $item->resolved_url,
                         'target'       => $item->target,
                         'icon'         => $item->icon,
@@ -304,6 +305,7 @@ class HandleInertiaRequests extends Middleware
                             ->map(fn ($child) => [
                                 'id'           => $child->id,
                                 'title'        => $child->title,
+                                'subtitle'     => $child->subtitle,
                                 'resolved_url' => $child->resolved_url,
                                 'target'       => $child->target,
                                 'icon'         => $child->icon,

@@ -75,8 +75,11 @@ onMounted(() => {
                                     :href="getRutaInterna(item.resolved_url)"
                                     class="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors inline-flex items-center gap-1.5"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-xs" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-xs shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </Link>
                                 <a
                                     v-else
@@ -84,8 +87,11 @@ onMounted(() => {
                                     :target="item.target || '_blank'"
                                     class="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors inline-flex items-center gap-1.5"
                                 >
-                                    <i v-if="item.icon" :class="item.icon" class="text-xs" />
-                                    <span>{{ item.title }}</span>
+                                    <i v-if="item.icon" :class="item.icon" class="text-xs shrink-0" />
+                                    <span class="inline-flex flex-col items-start text-left">
+                                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                                        <span v-if="item.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                                    </span>
                                 </a>
                             </template>
                         </template>

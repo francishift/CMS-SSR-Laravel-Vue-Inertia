@@ -4,10 +4,15 @@
  * Renderiza un menú de navegación dinámico con soporte para rutas internas (Inertia)
  * y externas, orientación horizontal/vertical, alineación y colores.
  */
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import {
+    resolveResponsiveAlignment,
+    getFlexColAlignmentClasses,
+    getFlexJustifyTextClasses,
+} from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -15,6 +20,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 const page = usePage();
 
@@ -59,16 +66,18 @@ function getRel(item, isExternal = false) {
 const isVertical = computed(() => props.content?.orientation === 'vertical');
 
 const alignClass = computed(() => {
-    const align = props.content?.align || 'left';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+
     if (isVertical.value) {
-        if (align === 'center') return 'items-center text-center';
-        if (align === 'right') return 'items-end text-right';
-        return 'items-start text-left';
-    } else {
-        if (align === 'center') return 'justify-center';
-        if (align === 'right') return 'justify-end';
-        return 'justify-start';
+        return getFlexColAlignmentClasses(resolved, vistaDispositivo.value, 'left');
     }
+    return getFlexJustifyTextClasses(resolved, vistaDispositivo.value, 'left');
 });
 
 const sizeClass = computed(() => {
@@ -114,8 +123,11 @@ const gapClass = computed(() => props.content?.gap || 'gap-4');
                     prefetch="hover"
                     :class="['font-medium transition-colors inline-flex items-center gap-1.5', sizeClass, colorClass]"
                 >
-                    <i v-if="item.icon" :class="item.icon" class="text-xs" />
-                    <span>{{ item.title }}</span>
+                    <i v-if="item.icon" :class="item.icon" class="text-xs shrink-0" />
+                    <span class="inline-flex flex-col items-start text-left">
+                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                        <span v-if="item.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                    </span>
                 </Link>
 
                 <a
@@ -125,8 +137,11 @@ const gapClass = computed(() => props.content?.gap || 'gap-4');
                     :rel="getRel(item, true)"
                     :class="['font-medium transition-colors inline-flex items-center gap-1.5', sizeClass, colorClass]"
                 >
-                    <i v-if="item.icon" :class="item.icon" class="text-xs" />
-                    <span>{{ item.title }}</span>
+                    <i v-if="item.icon" :class="item.icon" class="text-xs shrink-0" />
+                    <span class="inline-flex flex-col items-start text-left">
+                        <span :class="item.subtitle ? 'leading-none' : ''">{{ item.title }}</span>
+                        <span v-if="item.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px]">{{ item.subtitle }}</span>
+                    </span>
                 </a>
             </template>
         </template>

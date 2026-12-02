@@ -137,6 +137,7 @@ const tipoItem = ref('page');
 
 const formItem = useForm({
     title: '',
+    subtitle: '',
     url: '',
     route_name: '',
     category_id: null,
@@ -205,6 +206,7 @@ function crearItem() {
             formItem.reset();
             tipoItem.value = 'page';
             formItem.title = '';
+            formItem.subtitle = '';
             formItem.url = '';
             formItem.icon = 'pi pi-file-o';
             mostrarFormularioItem.value = false;
@@ -220,6 +222,7 @@ let cargandoItemEnDialogo = false;
 const formEditarItem = useForm({
     id: null,
     title: '',
+    subtitle: '',
     url: '',
     route_name: '',
     category_id: null,
@@ -236,6 +239,7 @@ function abrirEditarItem(item) {
 
     formEditarItem.id = item.id;
     formEditarItem.title = item.title;
+    formEditarItem.subtitle = item.subtitle || '';
     formEditarItem.url = item.url || '';
     formEditarItem.route_name = item.route_name || '';
     formEditarItem.category_id = item.category_id !== undefined && item.category_id !== null ? Number(item.category_id) : null;
@@ -450,7 +454,7 @@ function badgeTipo(item) {
                             <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Nuevo Elemento de Menú</h3>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <!-- Tipo de destino -->
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
@@ -487,13 +491,27 @@ function badgeTipo(item) {
                                     v-model="formItem.title"
                                     required
                                     class="w-full"
-                                    placeholder="Ej: Inicio, Blog, Sobre Nosotros"
+                                    placeholder="Ej: YOOtheme, Inicio, Blog"
                                 />
                                 <p v-if="formItem.errors.title" class="text-red-500 text-xs mt-1">{{ formItem.errors.title }}</p>
                             </div>
 
+                            <!-- Subtítulo opcional -->
+                            <div class="sm:col-span-2 lg:col-span-1">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
+                                    Subtítulo <span class="font-normal normal-case text-zinc-400">(opcional)</span>
+                                </label>
+                                <InputText
+                                    v-model="formItem.subtitle"
+                                    maxlength="100"
+                                    class="w-full"
+                                    placeholder="Ej: Extensions"
+                                />
+                                <p v-if="formItem.errors.subtitle" class="text-red-500 text-xs mt-1">{{ formItem.errors.subtitle }}</p>
+                            </div>
+
                             <!-- Campo dinámico según destino seleccionado -->
-                            <div class="sm:col-span-2">
+                            <div class="sm:col-span-2 lg:col-span-3">
                                 <!-- Página de Inicio -->
                                 <div v-if="tipoItem === 'home'" class="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
                                     <i class="pi pi-home text-base" />
@@ -567,36 +585,39 @@ function badgeTipo(item) {
                                 </div>
                             </div>
 
-                            <!-- Icono (PrimeIcons) -->
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
-                                    Icono del Enlace
-                                </label>
-                                <IconPicker
-                                    v-model="formItem.icon"
-                                    placeholder="Seleccionar icono visual..."
-                                />
-                            </div>
-
-                            <!-- Comportamiento Target y NoFollow -->
-                            <div class="space-y-3">
+                            <!-- Icono y Comportamiento -->
+                            <div class="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <!-- Icono (PrimeIcons) -->
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
-                                        Apertura de ventana
+                                        Icono del Enlace
                                     </label>
-                                    <Select
-                                        v-model="formItem.target"
-                                        :options="opcionesTarget"
-                                        optionLabel="label"
-                                        optionValue="value"
-                                        class="w-full"
+                                    <IconPicker
+                                        v-model="formItem.icon"
+                                        placeholder="Seleccionar icono visual..."
                                     />
                                 </div>
-                                <div class="flex items-center gap-2 pt-1">
-                                    <ToggleSwitch v-model="formItem.is_nofollow" id="new_item_nofollow" />
-                                    <label for="new_item_nofollow" class="text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
-                                        No Follow (<code class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">rel="nofollow"</code>)
-                                    </label>
+
+                                <!-- Comportamiento Target y NoFollow -->
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
+                                            Apertura de ventana
+                                        </label>
+                                        <Select
+                                            v-model="formItem.target"
+                                            :options="opcionesTarget"
+                                            optionLabel="label"
+                                            optionValue="value"
+                                            class="w-full"
+                                        />
+                                    </div>
+                                    <div class="flex items-center gap-2 pt-1">
+                                        <ToggleSwitch v-model="formItem.is_nofollow" id="new_item_nofollow" />
+                                        <label for="new_item_nofollow" class="text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
+                                            No Follow (<code class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">rel="nofollow"</code>)
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -650,7 +671,10 @@ function badgeTipo(item) {
 
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-zinc-900 dark:text-zinc-100 font-semibold text-sm truncate">{{ item.title }}</span>
+                                            <div class="inline-flex flex-col items-start min-w-0">
+                                                <span class="text-zinc-900 dark:text-zinc-100 font-semibold text-sm truncate leading-tight">{{ item.title }}</span>
+                                                <span v-if="item.subtitle" class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 leading-none mt-0.5 truncate">{{ item.subtitle }}</span>
+                                            </div>
                                             <Tag v-if="!item.is_active" value="Inactivo" severity="danger" />
                                         </div>
                                         <div class="flex items-center gap-2 mt-1">
@@ -729,15 +753,31 @@ function badgeTipo(item) {
                         </Select>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
-                            Título visible *
-                        </label>
-                        <InputText
-                            v-model="formEditarItem.title"
-                            required
-                            class="w-full"
-                        />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
+                                Título visible *
+                            </label>
+                            <InputText
+                                v-model="formEditarItem.title"
+                                required
+                                class="w-full"
+                            />
+                            <p v-if="formEditarItem.errors.title" class="text-red-500 text-xs mt-1">{{ formEditarItem.errors.title }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">
+                                Subtítulo <span class="font-normal normal-case text-zinc-400">(opcional)</span>
+                            </label>
+                            <InputText
+                                v-model="formEditarItem.subtitle"
+                                maxlength="100"
+                                placeholder="Ej: Extensions"
+                                class="w-full"
+                            />
+                            <p v-if="formEditarItem.errors.subtitle" class="text-red-500 text-xs mt-1">{{ formEditarItem.errors.subtitle }}</p>
+                        </div>
                     </div>
 
                     <!-- Destinos dinámicos en edición -->

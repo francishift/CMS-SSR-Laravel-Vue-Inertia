@@ -163,6 +163,7 @@ class Menu extends Model
                             'items'    => $menu->rootItems->map(fn ($item) => [
                                 'id'           => $item->id,
                                 'title'        => $item->title,
+                                'subtitle'     => $item->subtitle,
                                 'route_name'   => $item->route_name,
                                 'resolved_url' => $item->resolved_url,
                                 'target'       => $item->target,
@@ -172,6 +173,7 @@ class Menu extends Model
                                 'children'     => $item->children->map(fn ($child) => [
                                     'id'           => $child->id,
                                     'title'        => $child->title,
+                                    'subtitle'     => $child->subtitle,
                                     'route_name'   => $child->route_name,
                                     'resolved_url' => $child->resolved_url,
                                     'target'       => $child->target,

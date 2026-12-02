@@ -102,6 +102,7 @@ class MenuController extends Controller
                     'menu_id'      => $item->menu_id,
                     'parent_id'    => $item->parent_id,
                     'title'        => $item->title,
+                    'subtitle'     => $item->subtitle,
                     'url'          => $item->url,
                     'route_name'   => $item->route_name,
                     'category_id'  => $item->category_id,

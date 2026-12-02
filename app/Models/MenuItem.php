@@ -25,6 +25,7 @@ class MenuItem extends Model
         'menu_id',
         'parent_id',
         'title',
+        'subtitle',
         'url',
         'route_name',
         'category_id',

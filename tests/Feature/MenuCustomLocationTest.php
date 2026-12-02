@@ -133,4 +133,68 @@ class MenuCustomLocationTest extends TestCase
         $this->assertCount(1, $segundaLlamada);
         $this->assertEquals('Menú Enlaces Útiles', $segundaLlamada[0]['name']);
     }
+
+    /**
+     * Comprobar que un item de menú soporta subtítulo opcional, sanitización XSS,
+     * borrado al dejarse vacío y propagación a recursos y props públicas de Inertia.
+     */
+    public function test_menu_item_soporta_subtitulo_opcional_y_sanitizacion(): void
+    {
+        $headerMenu = Menu::create([
+            'name'      => 'Menú Principal',
+            'slug'      => 'menu-principal',
+            'location'  => 'header',
+            'is_active' => true,
+        ]);
+
+        // 1. Crear ítem con subtítulo (incluyendo etiquetas HTML para verificar sanitización XSS)
+        $responseConSubtitulo = $this->actingAs($this->admin)->post(route('menus.items.store', $headerMenu), [
+            'title'     => '<b>YOOtheme</b>',
+            'subtitle'  => '  <script></script>Extensions  ',
+            'url'       => '/extensiones-yootheme',
+            'icon'      => 'pi pi-download',
+            'target'    => '_self',
+            'is_active' => true,
+        ]);
+
+        $responseConSubtitulo->assertRedirect(route('menus.edit', $headerMenu));
+
+        $itemConSubtitulo = MenuItem::where('menu_id', $headerMenu->id)->first();
+        $this->assertNotNull($itemConSubtitulo);
+        $this->assertSame('YOOtheme', $itemConSubtitulo->title);
+        $this->assertSame('Extensions', $itemConSubtitulo->subtitle);
+
+        // 2. Crear segundo ítem sin subtítulo (opcional)
+        $this->actingAs($this->admin)->post(route('menus.items.store', $headerMenu), [
+            'title'     => 'Servicios',
+            'subtitle'  => '',
+            'url'       => '/servicios',
+            'target'    => '_self',
+            'is_active' => true,
+        ])->assertRedirect(route('menus.edit', $headerMenu));
+
+        $itemSinSubtitulo = MenuItem::where('title', 'Servicios')->first();
+        $this->assertNotNull($itemSinSubtitulo);
+        $this->assertNull($itemSinSubtitulo->subtitle);
+
+        // 3. Verificar exposición en MenuItemResource y activosEstructurados()
+        $resourceData = (new \App\Http\Resources\MenuItemResource($itemConSubtitulo))->resolve();
+        $this->assertSame('Extensions', $resourceData['subtitle']);
+
+        $estructurados = Menu::activosEstructurados();
+        $this->assertSame('Extensions', $estructurados[0]['items'][0]['subtitle']);
+        $this->assertNull($estructurados[0]['items'][1]['subtitle']);
+
+        // 4. Actualizar ítem dejando el subtítulo vacío para quitarlo
+        $this->actingAs($this->admin)->put(route('menus.items.update', $itemConSubtitulo), [
+            'title'     => 'YOOtheme',
+            'subtitle'  => '   ',
+            'url'       => '/extensiones-yootheme',
+            'icon'      => 'pi pi-download',
+            'target'    => '_self',
+            'is_active' => true,
+        ])->assertRedirect(route('menus.edit', $headerMenu->id));
+
+        $this->assertNull($itemConSubtitulo->fresh()->subtitle);
+    }
 }

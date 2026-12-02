@@ -57,9 +57,12 @@ function isUrlActive(itemUrl) {
                     >
                         <div class="flex items-center gap-3 min-w-0">
                             <i v-if="item.icon" :class="[item.icon, 'text-xs shrink-0', isUrlActive(item.resolved_url) ? 'text-emerald-400 dark:text-emerald-600' : 'text-zinc-400 group-hover:text-emerald-500']" />
-                            <span class="truncate">{{ item.title }}</span>
+                            <span class="inline-flex flex-col items-start text-left min-w-0">
+                                <span :class="['truncate', item.subtitle ? 'leading-none' : '']">{{ item.title }}</span>
+                                <span v-if="item.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px] truncate">{{ item.subtitle }}</span>
+                            </span>
                         </div>
-                        <i v-if="item.children?.length" class="pi pi-chevron-right text-[10px] opacity-60" />
+                        <i v-if="item.children?.length" class="pi pi-chevron-right text-[10px] opacity-60 shrink-0" />
                     </Link>
 
                     <!-- Subitems anidados -->
@@ -78,8 +81,11 @@ function isUrlActive(itemUrl) {
                                     : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                             ]"
                         >
-                            <i v-if="child.icon" :class="[child.icon, 'text-[10px]']" />
-                            <span>{{ child.title }}</span>
+                            <i v-if="child.icon" :class="[child.icon, 'text-[10px] shrink-0']" />
+                            <span class="inline-flex flex-col items-start text-left min-w-0">
+                                <span :class="['truncate', child.subtitle ? 'leading-none' : '']">{{ child.title }}</span>
+                                <span v-if="child.subtitle" class="text-[10px] font-normal leading-none opacity-65 mt-[2px] truncate">{{ child.subtitle }}</span>
+                            </span>
                         </Link>
                     </div>
                 </div>
