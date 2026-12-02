@@ -240,7 +240,7 @@ class MenuController extends Controller
             'items.*.parent_id' => ['nullable', 'integer', 'exists:menu_items,id'],
         ]);
 
-        $this->service->reordenarItems($request->input('items'));
+        $this->service->reordenarItems($request->input('items'), $menu->id);
 
         return back()->with('success', 'Orden actualizado.');
     }

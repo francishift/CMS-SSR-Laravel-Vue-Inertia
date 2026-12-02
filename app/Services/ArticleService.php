@@ -423,6 +423,8 @@ class ArticleService
                 ->where('category_id', $categoryId)
                 ->update(['order' => $offset + $posicion]);
         }
+
+        CacheInvalidationService::limpiarCachePublica();
     }
 
     /**

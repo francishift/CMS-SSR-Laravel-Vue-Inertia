@@ -219,23 +219,32 @@ class MenuService
     }
 
     /**
-     * Reordenar items de un menú.
+     * Reordenar items de un menú de forma atómica e invalidar la caché pública.
      *
-     * @param  array  $orden  Array de objetos [{id, order, parent_id}]
+     * @param  array  $orden   Array de objetos [{id, order, parent_id}]
+     * @param  int|null  $menuId  ID del menú propietario para acotar la actualización
      */
-    public function reordenarItems(array $orden): void
+    public function reordenarItems(array $orden, ?int $menuId = null): void
     {
-        foreach ($orden as $item) {
-            MenuItem::where('id', $item['id'])->update([
-                'order'     => $item['order'],
-                'parent_id' => $item['parent_id'] ?? null,
-            ]);
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($orden, $menuId) {
+            foreach ($orden as $index => $item) {
+                $query = MenuItem::where('id', (int) $item['id']);
+                if ($menuId !== null) {
+                    $query->where('menu_id', $menuId);
+                }
+
+                $query->update([
+                    'order'     => isset($item['order']) ? (int) $item['order'] : $index,
+                    'parent_id' => $item['parent_id'] ?? null,
+                ]);
+            }
+        });
+
         $this->invalidarCache();
     }
 
     /**
-     * Invalida de inmediato toda la caché de menús.
+     * Invalida de inmediato toda la caché de menús y las páginas públicas cacheadas en Redis.
      */
     public function invalidarCache(): void
     {
@@ -249,5 +258,7 @@ class MenuService
         Cache::forget('menu_footer');
         Cache::forget('menu_sidebar');
         Cache::forget('menus_activos_con_items');
+
+        CacheInvalidationService::limpiarCachePublica();
     }
 }

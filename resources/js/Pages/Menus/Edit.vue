@@ -110,7 +110,8 @@ watch(() => props.menu.all_items, (nuevosItems) => {
     listaItems.value = [...(nuevosItems || [])];
 }, { deep: true });
 
-function guardarNuevoOrden() {
+async function guardarNuevoOrden() {
+    await nextTick();
     guardandoOrden.value = true;
     const ordenData = listaItems.value.map((item, index) => ({
         id: item.id,
@@ -129,6 +130,17 @@ function guardarNuevoOrden() {
             },
         }
     );
+}
+
+function moverItem(index, direccion) {
+    const destino = index + direccion;
+    if (destino < 0 || destino >= listaItems.value.length || guardandoOrden.value) return;
+
+    const copia = [...listaItems.value];
+    const [movido] = copia.splice(index, 1);
+    copia.splice(destino, 0, movido);
+    listaItems.value = copia;
+    guardarNuevoOrden();
 }
 
 // ─── Nuevo Elemento de Menú ─────────────────────────
@@ -423,7 +435,11 @@ function badgeTipo(item) {
                         </div>
                         <div>
                             <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Elementos del Menú</h2>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ (menu.all_items || []).length }} enlaces configurados</p>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ (menu.all_items || []).length }} enlaces configurados ·
+                                <span v-if="guardandoOrden" class="text-emerald-600 dark:text-emerald-400 font-medium">Guardando orden…</span>
+                                <span v-else>Arrastra desde <i class="pi pi-bars text-[10px]" /> o usa las flechas para ordenar</span>
+                            </p>
                         </div>
                     </div>
 
@@ -641,9 +657,9 @@ function badgeTipo(item) {
                         item-key="id"
                         animation="200"
                         ghost-class="opacity-40"
-                        drag-class="scale-[1.01]"
                         handle=".menu-drag-handle"
-                        @end="guardarNuevoOrden"
+                        :disabled="guardandoOrden"
+                        @change="guardarNuevoOrden"
                         class="space-y-2"
                     >
                         <template #item="{ element: item, index }">
@@ -685,8 +701,28 @@ function badgeTipo(item) {
                                     </div>
                                 </div>
 
-                                <!-- Acciones: Editar y Eliminar -->
-                                <div class="flex items-center gap-1">
+                                <!-- Acciones: Subir, Bajar, Editar y Eliminar -->
+                                <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                                    <Button
+                                        icon="pi pi-arrow-up"
+                                        severity="secondary"
+                                        text
+                                        rounded
+                                        size="small"
+                                        :disabled="index === 0 || guardandoOrden"
+                                        @click="moverItem(index, -1)"
+                                        title="Subir posición"
+                                    />
+                                    <Button
+                                        icon="pi pi-arrow-down"
+                                        severity="secondary"
+                                        text
+                                        rounded
+                                        size="small"
+                                        :disabled="index === listaItems.length - 1 || guardandoOrden"
+                                        @click="moverItem(index, 1)"
+                                        title="Bajar posición"
+                                    />
                                     <Button
                                         icon="pi pi-pencil"
                                         severity="secondary"

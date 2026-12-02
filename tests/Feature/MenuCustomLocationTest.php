@@ -197,4 +197,84 @@ class MenuCustomLocationTest extends TestCase
 
         $this->assertNull($itemConSubtitulo->fresh()->subtitle);
     }
+
+    /**
+     * Comprobar que reordenar elementos actualiza el orden en BD, refresca Menu::porUbicacion
+     * e invalida la caché de páginas públicas (PublicResponseCache).
+     */
+    public function test_reordenar_items_actualiza_orden_e_invalida_cache_publica(): void
+    {
+        $headerMenu = Menu::create([
+            'name'      => 'Menú Cabecera Orden',
+            'slug'      => 'menu-cabecera-orden',
+            'location'  => 'header',
+            'is_active' => true,
+        ]);
+
+        $itemPrimero = MenuItem::create([
+            'menu_id'   => $headerMenu->id,
+            'title'     => 'Servicios',
+            'url'       => '/servicios',
+            'order'     => 0,
+            'is_active' => true,
+        ]);
+
+        $itemSegundo = MenuItem::create([
+            'menu_id'   => $headerMenu->id,
+            'title'     => 'Contacto',
+            'url'       => '/contacto',
+            'order'     => 1,
+            'is_active' => true,
+        ]);
+
+        $itemTercero = MenuItem::create([
+            'menu_id'   => $headerMenu->id,
+            'title'     => 'YOOtheme',
+            'subtitle'  => 'Extensions',
+            'url'       => '/extensiones-yootheme',
+            'order'     => 2,
+            'is_active' => true,
+        ]);
+
+        // Precalentar cachés de menús y simular entrada en PublicResponseCache
+        $antes = Menu::porUbicacion('header');
+        $this->assertSame(['Servicios', 'Contacto', 'YOOtheme'], $antes->rootItems->pluck('title')->all());
+
+        \Illuminate\Support\Facades\Cache::store('redis')
+            ->tags([\App\Http\Middleware\PublicResponseCache::CACHE_TAG])
+            ->put('test_public_page_html', '<html>orden-antiguo</html>', 3600);
+
+        $this->assertNotNull(
+            \Illuminate\Support\Facades\Cache::store('redis')
+                ->tags([\App\Http\Middleware\PublicResponseCache::CACHE_TAG])
+                ->get('test_public_page_html')
+        );
+
+        // Reordenar poniendo YOOtheme antes de Contacto
+        $response = $this->actingAs($this->admin)->post(route('menus.items.reorder', $headerMenu), [
+            'items' => [
+                ['id' => $itemPrimero->id, 'order' => 0, 'parent_id' => null],
+                ['id' => $itemTercero->id, 'order' => 1, 'parent_id' => null],
+                ['id' => $itemSegundo->id, 'order' => 2, 'parent_id' => null],
+            ],
+        ]);
+
+        $response->assertRedirect();
+
+        $despues = Menu::porUbicacion('header');
+        $this->assertSame(['Servicios', 'YOOtheme', 'Contacto'], $despues->rootItems->pluck('title')->all());
+
+        $estructurados = Menu::activosEstructurados();
+        $this->assertSame(
+            ['Servicios', 'YOOtheme', 'Contacto'],
+            array_column($estructurados[0]['items'], 'title')
+        );
+
+        // La caché de páginas públicas en Redis debe haberse invalidado inmediatamente
+        $this->assertNull(
+            \Illuminate\Support\Facades\Cache::store('redis')
+                ->tags([\App\Http\Middleware\PublicResponseCache::CACHE_TAG])
+                ->get('test_public_page_html')
+        );
+    }
 }
