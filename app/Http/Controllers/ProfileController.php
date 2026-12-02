@@ -51,6 +51,18 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Impedir que el único administrador activo elimine su propia cuenta dejando el CMS inaccesible
+        if (
+            $user !== null
+            && method_exists($user, 'hasRole')
+            && $user->hasRole('admin')
+            && \App\Models\User::role('admin')->where('active', true)->count() <= 1
+        ) {
+            return Redirect::route('profile.edit')->withErrors([
+                'password' => 'No puedes eliminar la única cuenta de administrador activa del sistema.',
+            ]);
+        }
+
         Auth::logout();
 
         $user->delete();

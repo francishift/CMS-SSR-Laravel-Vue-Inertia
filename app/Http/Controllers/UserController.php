@@ -107,11 +107,15 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user)
     {
-        $this->userService->actualizar($user, $request->validated());
+        try {
+            $this->userService->actualizar($user, $request->validated());
 
-        return redirect()
-            ->route('usuarios.index')
-            ->with('success', "Usuario {$user->name} actualizado correctamente.");
+            return redirect()
+                ->route('usuarios.index')
+                ->with('success', "Usuario {$user->name} actualizado correctamente.");
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     /**

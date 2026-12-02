@@ -63,21 +63,35 @@ class UserService
      */
     public function crear(array $datos): User
     {
-        // Si el admin introdujo contraseña personalizada la usamos, sino generamos una temporal
-        $passwordTemporal = !empty($datos['password']) ? $datos['password'] : Str::password(12);
+        $cleanName = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $datos['name'])) ?? '');
+        $cleanEmail = mb_strtolower(trim((string) $datos['email']));
 
-        $usuario = User::create([
-            'name'     => $datos['name'],
-            'email'    => $datos['email'],
-            'password' => Hash::make($passwordTemporal),
-            'active'   => true,
-        ]);
+        // Si el admin introdujo contraseña personalizada la usamos; si no, generamos una criptográficamente segura de 16 caracteres
+        $passwordTemporal = !empty($datos['password']) ? $datos['password'] : Str::password(16);
 
-        // Asignamos el rol indicado
-        $usuario->assignRole($datos['rol']);
+        $usuario = \Illuminate\Support\Facades\DB::transaction(function () use ($cleanName, $cleanEmail, $passwordTemporal, $datos): User {
+            $nuevo = User::create([
+                'name'     => $cleanName,
+                'email'    => $cleanEmail,
+                'password' => Hash::make($passwordTemporal),
+                'active'   => true,
+            ]);
 
-        // Notificamos al usuario por email con sus credenciales
-        $usuario->notify(new BienvenidaUsuario($passwordTemporal));
+            $nuevo->forceFill(['email_verified_at' => now()])->saveQuietly();
+            $nuevo->assignRole($datos['rol']);
+
+            return $nuevo;
+        });
+
+        // Notificar al usuario tras confirmar la transacción en BD (sin abortar el alta si el servidor SMTP falla)
+        try {
+            $usuario->notify(new BienvenidaUsuario($passwordTemporal));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('No se pudo enviar email de bienvenida al crear usuario', [
+                'user_id' => $usuario->id,
+                'error'   => $e->getMessage(),
+            ]);
+        }
 
         return $usuario;
     }
@@ -89,9 +103,19 @@ class UserService
      */
     public function actualizar(User $usuario, array $datos): User
     {
+        // Impedir que el único administrador activo se quite a sí mismo el rol de administrador dejando el CMS sin gobierno
+        if (
+            $usuario->id === auth()->id()
+            && $usuario->hasRole('admin')
+            && $datos['rol'] !== 'admin'
+            && User::role('admin')->where('active', true)->count() <= 1
+        ) {
+            throw new \RuntimeException('No puedes retirarte el rol de administrador siendo el único administrador activo.');
+        }
+
         $payload = [
-            'name'  => $datos['name'],
-            'email' => $datos['email'],
+            'name'  => trim(preg_replace('/\s+/u', ' ', strip_tags((string) $datos['name'])) ?? ''),
+            'email' => mb_strtolower(trim((string) $datos['email'])),
         ];
 
         // Si el admin introdujo una nueva contraseña, la actualizamos
@@ -99,10 +123,10 @@ class UserService
             $payload['password'] = Hash::make($datos['password']);
         }
 
-        $usuario->update($payload);
-
-        // syncRoles reemplaza todos los roles del usuario por el nuevo
-        $usuario->syncRoles([$datos['rol']]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($usuario, $payload, $datos): void {
+            $usuario->update($payload);
+            $usuario->syncRoles([$datos['rol']]);
+        });
 
         return $usuario;
     }

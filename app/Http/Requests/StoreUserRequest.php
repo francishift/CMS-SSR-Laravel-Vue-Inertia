@@ -15,7 +15,21 @@ class StoreUserRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user !== null && method_exists($user, 'hasRole') && $user->hasRole('admin');
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('name')) {
+            $cleanName = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', strip_tags((string) $this->input('name'))) ?? '';
+            $this->merge(['name' => trim(preg_replace('/\s+/u', ' ', $cleanName) ?? '')]);
+        }
+
+        if ($this->has('email')) {
+            $this->merge(['email' => mb_strtolower(trim((string) $this->input('email')))]);
+        }
     }
 
     /**
@@ -24,10 +38,10 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'rol'      => ['required', 'string', 'exists:roles,name'],
-            'password' => ['nullable', 'string', \Illuminate\Validation\Rules\Password::defaults()],
+            'name'     => ['required', 'string', 'min:2', 'max:255'],
+            'email'    => ['required', 'string', 'lowercase', 'email:rfc', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')],
+            'rol'      => ['required', 'string', \Illuminate\Validation\Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'password' => ['nullable', 'string', 'max:128', \Illuminate\Validation\Rules\Password::defaults()],
         ];
     }
 

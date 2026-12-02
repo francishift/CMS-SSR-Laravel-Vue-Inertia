@@ -20,11 +20,20 @@ class DashboardController extends Controller
      */
     public function __invoke(Request $request): Response
     {
-        $estadisticasEnvios = [
-            'total'        => FormSubmission::count(),
-            'no_leidos'    => FormSubmission::unread()->count(),
-            'ultimo_envio' => FormSubmission::latest('id')->value('created_at')?->toISOString(),
-        ];
+        $user = $request->user();
+        $esAdmin = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('admin');
+
+        $estadisticasEnvios = $esAdmin
+            ? [
+                'total'        => FormSubmission::count(),
+                'no_leidos'    => FormSubmission::unread()->count(),
+                'ultimo_envio' => FormSubmission::latest('id')->value('created_at')?->toISOString(),
+            ]
+            : [
+                'total'        => 0,
+                'no_leidos'    => 0,
+                'ultimo_envio' => null,
+            ];
 
         return Inertia::render('Dashboard', [
             'estadisticasEnvios'    => $estadisticasEnvios,

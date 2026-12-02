@@ -323,4 +323,56 @@ class UserControllerTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $adminId]);
     }
+
+    #[Test]
+    public function sanea_html_normaliza_email_protege_ultimo_admin_y_oculta_metricas_a_no_admin(): void
+    {
+        Notification::fake();
+
+        // 1. Saneamiento anti-XSS en nombre y normalización a minúsculas en email al crear usuario
+        $this->actingAs($this->admin)
+            ->post(route('usuarios.store'), [
+                'name'  => '  <b>Elena</b> <script>x</script> Ruiz  ',
+                'email' => '  ELENA.RUIZ@EJEMPLO.COM ',
+                'rol'   => 'empleado',
+            ])
+            ->assertRedirect(route('usuarios.index'));
+
+        $creado = User::where('email', 'elena.ruiz@ejemplo.com')->first();
+        $this->assertNotNull($creado);
+        $this->assertSame('Elena x Ruiz', $creado->name);
+        $this->assertNotNull($creado->email_verified_at);
+
+        // 2. El único administrador activo no puede quitarse el rol admin ni eliminar su cuenta desde /panel/perfil
+        $this->actingAs($this->admin)
+            ->put(route('usuarios.update', $this->admin), [
+                'name'  => $this->admin->name,
+                'email' => $this->admin->email,
+                'rol'   => 'gestor',
+            ])
+            ->assertRedirect();
+        $this->assertTrue($this->admin->fresh()->hasRole('admin'));
+
+        $this->actingAs($this->admin)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->assertNotNull($this->admin->fresh());
+
+        // 3. Un usuario autenticado sin rol admin no recibe conteos privados de envíos de formularios en /panel
+        $form = \App\Models\Form::create([
+            'name'          => 'Contacto Privado',
+            'slug'          => 'contacto-privado',
+            'fields_schema' => [['type' => 'text', 'name' => 'msg', 'label' => 'Mensaje']],
+        ]);
+        $form->submissions()->create(['data' => ['msg' => 'Secreto'], 'ip_address' => '127.0.0.1', 'is_read' => false]);
+
+        $this->actingAs($this->empleado)
+            ->get('/panel')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('estadisticasEnvios.total', 0)
+                ->where('estadisticasEnvios.no_leidos', 0)
+            );
+    }
 }
