@@ -5,6 +5,7 @@
  */
 import Select from 'primevue/select';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -15,12 +16,6 @@ const opcionesEstilo = [
     { label: 'Circular (Redondeado Total)', value: 'circle' },
     { label: 'Sin Fondo (Solo Icono)', value: 'ghost' },
     { label: 'Fondo Sólido Corporativo', value: 'solid' },
-];
-
-const opcionesAlineacion = [
-    { label: 'Izquierda', value: 'left', icon: 'pi pi-align-left' },
-    { label: 'Centro', value: 'center', icon: 'pi pi-align-center' },
-    { label: 'Derecha', value: 'right', icon: 'pi pi-align-right' },
 ];
 
 const opcionesTamano = [
@@ -42,7 +37,7 @@ if (!props.elementoSeleccionado.content) {
 }
 const content = props.elementoSeleccionado.content;
 if (!content.style_preset) content.style_preset = 'soft';
-if (!content.align) content.align = 'left';
+if (content.align === undefined) content.align = '';
 if (!content.size) content.size = 'md';
 if (!content.color_preset) content.color_preset = 'brand';
 </script>
@@ -62,27 +57,14 @@ if (!content.color_preset) content.color_preset = 'brand';
             />
         </div>
 
-        <!-- Alineación -->
-        <div class="space-y-1.5">
-            <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Alineación</label>
-            <div class="grid grid-cols-3 gap-2">
-                <button
-                    v-for="op in opcionesAlineacion"
-                    :key="op.value"
-                    type="button"
-                    :class="[
-                        'p-2 rounded-lg border text-center flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all cursor-pointer',
-                        (elementoSeleccionado.content.align || 'left') === op.value
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
-                            : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
-                    ]"
-                    @click="elementoSeleccionado.content.align = op.value"
-                >
-                    <i :class="[op.icon, 'text-sm']" />
-                    <span>{{ op.label }}</span>
-                </button>
-            </div>
-        </div>
+        <!-- Alineación Horizontal Responsiva -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="basic"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Escala de Tamaño -->
         <div class="space-y-1.5">

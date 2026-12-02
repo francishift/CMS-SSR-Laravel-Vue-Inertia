@@ -14,6 +14,7 @@ import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
 import DynamicTagSelector from '@/Components/Builder/DynamicTagSelector.vue';
 import AnimationBlock from './AnimationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -46,7 +47,7 @@ function inicializarPaginationConfig() {
     if (c.home_button_label === undefined) c.home_button_label = 'Todos los Artículos';
     if (c.home_button_url === undefined) c.home_button_url = '';
     if (c.home_button_icon === undefined) c.home_button_icon = 'pi pi-th-large';
-    if (c.align === undefined) c.align = 'center';
+    if (c.align === undefined) c.align = '';
     if (c.margin_top === undefined) c.margin_top = 'md';
     if (c.margin_bottom === undefined) c.margin_bottom = 'none';
 }
@@ -77,12 +78,6 @@ const opcionesTipoFlecha = [
     { label: 'Chevrons (< / >)', value: 'chevron' },
     { label: 'Ángulos Estilizados (‹ / ›)', value: 'angle' },
     { label: 'Círculos con Flecha', value: 'circle' },
-];
-
-const opcionesAlineacion = [
-    { label: 'Izquierda', value: 'left', icon: 'pi pi-align-left' },
-    { label: 'Centro', value: 'center', icon: 'pi pi-align-center' },
-    { label: 'Derecha', value: 'right', icon: 'pi pi-align-right' },
 ];
 
 const opcionesMargen = [
@@ -295,26 +290,15 @@ const opcionesMargen = [
                 />
             </div>
 
-            <!-- Alineación Horizontal -->
-            <div class="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Alineación</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button
-                        v-for="op in opcionesAlineacion"
-                        :key="op.value"
-                        type="button"
-                        :class="[
-                            'p-2 rounded-lg border text-center flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer',
-                            (elementoSeleccionado.content.align || 'center') === op.value
-                                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
-                                : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
-                        ]"
-                        @click="elementoSeleccionado.content.align = op.value"
-                    >
-                        <i :class="[op.icon, 'text-xs']" />
-                        <span>{{ op.label }}</span>
-                    </button>
-                </div>
+            <!-- Alineación Horizontal Responsiva -->
+            <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <ResponsiveAlignmentControl
+                    :target="elementoSeleccionado.content"
+                    field="align"
+                    mode="basic"
+                    defaultDesktop="center"
+                    label="Alineación Horizontal"
+                />
             </div>
 
             <!-- Márgenes Superior e Inferior -->

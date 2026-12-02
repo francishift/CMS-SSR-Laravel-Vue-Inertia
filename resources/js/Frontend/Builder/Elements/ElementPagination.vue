@@ -12,6 +12,7 @@ import { Link, usePage, router } from '@inertiajs/vue3';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { desplazarSuaveConOffset } from '@/Composables/useScrollAnimation';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
+import { resolveResponsiveAlignment, getFlexJustifyTextClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -21,6 +22,8 @@ const props = defineProps({
 
 const { animAttrs, animStyle } = useElementAnimation(props);
 const page = usePage();
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -309,18 +312,19 @@ const irAPagina = (linkOrPage) => {
 /* ══════════════════════════════════════════════════════════════════
    3. ESTILOS VISUALES, COLORES Y TAMAÑOS
    ══════════════════════════════════════════════════════════════════ */
-const align = computed(() => props.content?.align || 'center');
 const colorPreset = computed(() => props.content?.color_preset || 'brand');
 const customColor = computed(() => props.content?.custom_color || '');
 const size = computed(() => props.content?.size || 'md');
 
 const alignClass = computed(() => {
-    return {
-        left: 'justify-start text-left',
-        center: 'justify-center text-center',
-        right: 'justify-end text-right',
-        full: 'w-full',
-    }[align.value] || 'justify-center';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'center',
+    });
+    return getFlexJustifyTextClasses(resolved, vistaDispositivo.value, 'center');
 });
 
 // Márgenes Top y Bottom independientes

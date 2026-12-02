@@ -3,9 +3,10 @@
  * Componente Frontend ElementSocial del Page Builder.
  * Renderiza los iconos de redes sociales activas configuradas en la Configuración Global.
  */
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getFlexJustifyClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -13,6 +14,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 const page = usePage();
 
@@ -35,10 +38,14 @@ const redesSociales = computed(() => {
 });
 
 const alignClass = computed(() => {
-    const align = props.content?.align || 'left';
-    if (align === 'center') return 'justify-center';
-    if (align === 'right') return 'justify-end';
-    return 'justify-start';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getFlexJustifyClasses(resolved, vistaDispositivo.value, 'left');
 });
 
 const sizeClass = computed(() => {

@@ -14,6 +14,7 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch, inject } from 'vue';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getAutoMarginAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -22,6 +23,8 @@ const props = defineProps({
 });
 
 const isBuilderPreview = inject('isBuilderPreview', false);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 const { animAttrs, animStyle } = useElementAnimation(props);
 
@@ -195,12 +198,14 @@ const shadowClass = computed(() => {
 });
 
 const alignmentClass = computed(() => {
-    const align = contentConfig.value.align || 'center';
-    return {
-        left: 'mr-auto ml-0',
-        center: 'mx-auto',
-        right: 'ml-auto mr-0',
-    }[align] || 'mx-auto';
+    const resolved = resolveResponsiveAlignment({
+        desktop: contentConfig.value.align,
+        tablet: contentConfig.value.align_tablet,
+        mobile: contentConfig.value.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'center',
+    });
+    return getAutoMarginAlignmentClasses(resolved, vistaDispositivo.value, 'center');
 });
 
 const maxWidthStyle = computed(() => {

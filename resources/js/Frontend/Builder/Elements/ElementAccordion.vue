@@ -41,7 +41,14 @@ const parsedCustomAttributes = computed(() => {
     return attrs;
 });
 
-const items = computed(() => Array.isArray(props.content?.items) ? props.content.items : []);
+const items = computed(() => {
+    const raw = Array.isArray(props.content?.items) ? props.content.items : [];
+    if (!props.content?.hide_empty_items) return raw;
+    return raw.filter((it) => {
+        const plain = String(it?.content || '').replace(/<[^>]*>/g, '').trim();
+        return plain.length > 0;
+    });
+});
 
 // Opciones de comportamiento
 const allowMultiple = computed(() => !!props.content?.allow_multiple);

@@ -14,6 +14,12 @@ import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
 import ResponsiveImage from '@/Frontend/Components/ResponsiveImage.vue';
 import DownloadCard from '@/Frontend/Components/DownloadCard.vue';
+import {
+    resolveResponsiveAlignment,
+    getFlexJustifyClasses,
+    getFlexColAlignmentClasses,
+    getAutoMarginAlignmentClasses,
+} from '@/Utils/alignmentUtils';
 
 const { sanitize } = useSanitize();
 
@@ -108,6 +114,7 @@ useListAutoExpire(
 );
 
 const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
 
 if (typeof window !== 'undefined') {
@@ -224,16 +231,29 @@ const gapClass = computed(() => {
     }[g] || 'gap-6';
 });
 
+const resolvedGridAlign = computed(() => {
+    return resolveResponsiveAlignment({
+        desktop: props.content?.grid_align,
+        tablet: props.content?.grid_align_tablet,
+        mobile: props.content?.grid_align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+});
+
+const usesFlexGridAlign = computed(() => {
+    const r = resolvedGridAlign.value;
+    return r.desktop !== 'left' || r.tablet !== 'left' || r.mobile !== 'left';
+});
+
 // Clases responsivas de columnas y alineación de cuadrícula (flex-wrap cuando se activa alineación centrada o derecha)
 const columnsClass = computed(() => {
     if (esVistaListaActiva.value) {
         return `builder-element-grid flex flex-col ${gapClass.value}`;
     }
 
-    const gridAlign = props.content?.grid_align || 'left';
-    
-    if (gridAlign === 'center' || gridAlign === 'right') {
-        const justify = gridAlign === 'center' ? 'justify-center' : 'justify-end';
+    if (usesFlexGridAlign.value) {
+        const justify = getFlexJustifyClasses(resolvedGridAlign.value, vistaDispositivo.value, 'left');
         return `builder-element-grid flex flex-wrap ${justify} ${gapClass.value}`;
     }
 
@@ -283,14 +303,9 @@ const columnsClass = computed(() => {
     return ['builder-element-grid grid', gapClass.value, mobClass, tabClass, deskClass].join(' ');
 });
 
-// Estilos dinámicos de tarjetas cuando el grid está centrado (para centrar elementos sueltos en filas incompletas)
+// Estilos dinámicos de tarjetas cuando el grid usa alineación flex centrada o derecha
 const itemStyle = computed(() => {
-    if (esVistaListaActiva.value) {
-        return {};
-    }
-
-    const gridAlign = props.content?.grid_align || 'left';
-    if (gridAlign !== 'center' && gridAlign !== 'right') {
+    if (esVistaListaActiva.value || !usesFlexGridAlign.value) {
         return {};
     }
 
@@ -433,14 +448,27 @@ const textSizeCss = computed(() => {
     }[sz] || '0.75rem';
 });
 
-// Alineación del texto interno de la tarjeta (Izquierda, Centrado, Derecha)
+// Alineación responsiva del texto y elementos internos de la tarjeta
+const resolvedTextAlign = computed(() => {
+    return resolveResponsiveAlignment({
+        desktop: props.content?.text_align,
+        tablet: props.content?.text_align_tablet,
+        mobile: props.content?.text_align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+});
+
 const textAlignClass = computed(() => {
-    const align = props.content?.text_align || 'left';
-    return {
-        center: 'text-center items-center',
-        right: 'text-right items-end',
-        left: 'text-left items-start',
-    }[align] || 'text-left items-start';
+    return getFlexColAlignmentClasses(resolvedTextAlign.value, vistaDispositivo.value, 'left');
+});
+
+const cardInnerJustifyClass = computed(() => {
+    return getFlexJustifyClasses(resolvedTextAlign.value, vistaDispositivo.value, 'left');
+});
+
+const cardIconMarginAlignClass = computed(() => {
+    return getAutoMarginAlignmentClasses(resolvedTextAlign.value, vistaDispositivo.value, 'left');
 });
 
 // Utilidad para extraer valores anidados o de campos personalizados
@@ -730,7 +758,9 @@ const downloadCardConfig = computed(() => {
     const customBtnOverride = props.content?.dynamic_mapping?.button_text_override;
     return {
         card_style: props.content?.card_style === 'accent' ? 'bordered' : (props.content?.card_style || 'default'),
-        card_text_align: props.content?.text_align || 'left',
+        card_text_align: props.content?.text_align || '',
+        card_text_align_tablet: props.content?.text_align_tablet || '',
+        card_text_align_mobile: props.content?.text_align_mobile || '',
         item_title_tag: props.content?.title_tag || 'h2',
         item_title_size: props.content?.title_size || 'h4',
         item_title_size_tablet: props.content?.title_size_tablet || '',
@@ -854,7 +884,7 @@ const downloadCardConfig = computed(() => {
                     ]"
                 >
                     <!-- Distintivo / Badge superior (si la imagen NO es sin margen de relleno) -->
-                    <div v-if="item.badge && props.content?.show_badge !== false && props.content?.image_position !== 'flush'" :class="['mb-3 flex w-full', (props.content?.text_align === 'center' ? 'justify-center' : (props.content?.text_align === 'right' ? 'justify-end' : 'justify-start'))]">
+                    <div v-if="item.badge && props.content?.show_badge !== false && props.content?.image_position !== 'flush'" :class="['mb-3 flex w-full', cardInnerJustifyClass]">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--primary-color,#10b981)]/10 text-[var(--primary-color,#10b981)]">
                             {{ item.badge }}
                         </span>
@@ -912,7 +942,7 @@ const downloadCardConfig = computed(() => {
                             'flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shrink-0',
                             iconBgStyleClass,
                             iconTextColorClass,
-                            (props.content?.text_align === 'center' ? 'mx-auto' : (props.content?.text_align === 'right' ? 'ml-auto' : ''))
+                            cardIconMarginAlignClass
                         ]"
                         :style="iconStyle"
                     >
@@ -925,7 +955,7 @@ const downloadCardConfig = computed(() => {
                         <!-- Icono A LA IZQUIERDA O DERECHA del Título -->
                         <div
                             v-if="item.icon && props.content?.show_icon !== false && (iconPosition === 'left_title' || iconPosition === 'right_title')"
-                            :class="['flex w-full', iconVerticalAlignClass, iconGapClass, (props.content?.text_align === 'center' ? 'justify-center' : (props.content?.text_align === 'right' ? 'justify-end' : 'justify-start'))]"
+                            :class="['flex w-full', iconVerticalAlignClass, iconGapClass, cardInnerJustifyClass]"
                         >
                             <div
                                 v-if="iconPosition === 'left_title'"
@@ -962,7 +992,7 @@ const downloadCardConfig = computed(() => {
 
                         <!-- Icono ENCIMA del Título -->
                         <template v-else-if="item.icon && props.content?.show_icon !== false && iconPosition === 'above_title'">
-                            <div :class="['w-full flex', iconMarginBottomClass, (props.content?.text_align === 'center' ? 'justify-center' : (props.content?.text_align === 'right' ? 'justify-end' : 'justify-start'))]">
+                            <div :class="['w-full flex', iconMarginBottomClass, cardInnerJustifyClass]">
                                 <div
                                     :class="[
                                         'flex items-center justify-center shrink-0 transition-transform group-hover:scale-110',
@@ -992,7 +1022,7 @@ const downloadCardConfig = computed(() => {
                                 :style="titleStyle"
                                 v-html="sanitize(item.title || 'Tarjeta de Contenido')"
                             />
-                            <div :class="['w-full flex', iconMarginTopClass, (props.content?.text_align === 'center' ? 'justify-center' : (props.content?.text_align === 'right' ? 'justify-end' : 'justify-start'))]">
+                            <div :class="['w-full flex', iconMarginTopClass, cardInnerJustifyClass]">
                                 <div
                                     :class="[
                                         'flex items-center justify-center shrink-0 transition-transform group-hover:scale-110',
@@ -1033,7 +1063,7 @@ const downloadCardConfig = computed(() => {
                     </div>
 
                     <!-- Botón o Enlace Destino -->
-                    <div v-if="item.url && props.content?.show_button !== false" :class="['pt-3 border-t border-zinc-100 dark:border-zinc-800/80 w-full flex', (props.content?.text_align === 'center' ? 'justify-center' : (props.content?.text_align === 'right' ? 'justify-end' : 'justify-start'))]">
+                    <div v-if="item.url && props.content?.show_button !== false" :class="['pt-3 border-t border-zinc-100 dark:border-zinc-800/80 w-full flex', cardInnerJustifyClass]">
                         <component
                             :is="item.useSpaLink ? Link : 'a'"
                             :href="item.url"

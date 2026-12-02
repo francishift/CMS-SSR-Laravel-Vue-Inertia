@@ -11,8 +11,9 @@ export default {
  * Soporta layouts responsivos flexibles (1/2+1/2, 1/3+1/3+1/3, etc.), gaps independientes,
  * alineación vertical y horizontal, y renderizado modular recursivo de elementos hijos.
  */
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { filtrarColumnasVisibles } from '@/Composables/useColumnCollapse';
+import { resolveResponsiveAlignment, getFlexJustifyClasses } from '@/Utils/alignmentUtils';
 
 // Elementos modulares soportados dentro de las subcolumnas
 import ElementHeading from './ElementHeading.vue';
@@ -36,6 +37,9 @@ const props = defineProps({
     style: { type: Object, default: () => ({}) },
     resolvedData: { type: [Object, Array], default: null },
 });
+
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 const elementComponents = {
     heading: ElementHeading,
@@ -91,7 +95,9 @@ const rows = computed(() => {
                 layout: props.content.layout || '1/2+1/2',
                 gap: props.content.gap || 'md',
                 align: props.content.align || 'center',
-                justify: props.content.justify || 'start',
+                justify: props.content.justify || '',
+                justify_tablet: props.content.justify_tablet || '',
+                justify_mobile: props.content.justify_mobile || '',
                 columns: props.content.columns,
             }
         ];
@@ -99,11 +105,18 @@ const rows = computed(() => {
     return [];
 });
 
-// Clases de fila interna (flexbox fluido con wrap responsivo)
+// Clases de fila interna (flexbox fluido con wrap y alineación horizontal responsiva)
 function getRowClasses(row) {
     const gap = row.gap || props.content?.gap || 'md';
     const align = row.align || props.content?.align || 'center';
-    const justify = row.justify || props.content?.justify || 'start';
+
+    const resolvedJustify = resolveResponsiveAlignment({
+        desktop: row.justify ?? props.content?.justify ?? '',
+        tablet: row.justify_tablet ?? props.content?.justify_tablet ?? '',
+        mobile: row.justify_mobile ?? props.content?.justify_mobile ?? '',
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
 
     const gapMap = {
         none: 'gap-0',
@@ -122,19 +135,11 @@ function getRowClasses(row) {
         baseline: 'items-baseline',
     };
 
-    const justifyMap = {
-        start: 'justify-start',
-        center: 'justify-center',
-        end: 'justify-end',
-        between: 'justify-between',
-        around: 'justify-around',
-    };
-
     return [
         'w-full flex flex-wrap',
         gapMap[gap] || 'gap-3.5 sm:gap-5',
         alignMap[align] || 'items-center',
-        justifyMap[justify] || 'justify-start',
+        getFlexJustifyClasses(resolvedJustify, vistaDispositivo.value, 'left'),
     ].join(' ');
 }
 

@@ -3,10 +3,11 @@
  * Inspector Atómico para el Elemento Encabezado (Heading).
  * Controla texto, subtítulos, semántica H1-H6, escala visual, pesos tipográficos, transformaciones, decoradores y enlaces.
  */
-import { ref } from 'vue';
+import { ref, computed, inject } from 'vue';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import DynamicTagSelector from '../DynamicTagSelector.vue';
 
 const props = defineProps({
@@ -15,7 +16,15 @@ const props = defineProps({
 
 import { OPCIONES_TAMANO_VISUAL, OPCIONES_TAMANO_VISUAL_RESPONSIVE } from '@/Utils/headingScale';
 
-const dispositivoTamano = ref('desktop');
+const vistaDispositivoGlobal = inject('vistaDispositivo', null);
+const dispositivoTamanoLocal = ref('desktop');
+const dispositivoTamano = computed({
+    get: () => vistaDispositivoGlobal?.value || dispositivoTamanoLocal.value,
+    set: (val) => {
+        dispositivoTamanoLocal.value = val;
+        if (vistaDispositivoGlobal) vistaDispositivoGlobal.value = val;
+    },
+});
 const opcionesTamanoVisual = OPCIONES_TAMANO_VISUAL;
 const opcionesTamanoVisualTabletMobile = OPCIONES_TAMANO_VISUAL_RESPONSIVE;
 
@@ -315,23 +324,14 @@ function insertarEnlaceSubtitulo(tag) {
             </div>
         </div>
 
-        <!-- Alineación Horizontal -->
-        <div>
-            <label class="block text-xs font-semibold mb-1">Alineación Horizontal</label>
-            <Select
-                :modelValue="elementoSeleccionado.content.align || 'left'"
-                @update:modelValue="(val) => elementoSeleccionado.content.align = val"
-                :options="[
-                    { label: 'Izquierda', value: 'left' },
-                    { label: 'Centro', value: 'center' },
-                    { label: 'Derecha', value: 'right' },
-                    { label: 'Justificado', value: 'justify' }
-                ]"
-                optionLabel="label"
-                optionValue="value"
-                class="w-full text-xs"
-            />
-        </div>
+        <!-- Alineación Horizontal Responsiva -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="text"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Márgenes Top y Bottom -->
         <div class="grid grid-cols-2 gap-3">

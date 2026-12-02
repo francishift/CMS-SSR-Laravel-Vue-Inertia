@@ -10,11 +10,16 @@
  *  - Paletas de Color del Icono y de Fondo
  *  - Alineación y animaciones al scroll aceleradas por GPU.
  */
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { esNavegacionInertia } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
+import {
+    resolveResponsiveAlignment,
+    getFlexJustifyClasses,
+    getTransformOriginAlignmentClasses,
+} from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -22,6 +27,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -74,22 +81,23 @@ const iconClass = computed(() => {
     return `pi pi-${ic}`;
 });
 
-// Alineación del contenedor y origen de transformación para escala natural sin saltos
-const align = computed(() => props.content?.align || 'left');
+// Alineación horizontal responsiva y origen de transformación para escala hover natural
+const resolvedAlign = computed(() => {
+    return resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+});
+
 const alignClass = computed(() => {
-    return {
-        left: 'flex justify-start',
-        center: 'flex justify-center',
-        right: 'flex justify-end',
-    }[align.value] || 'flex justify-start';
+    return ['flex', getFlexJustifyClasses(resolvedAlign.value, vistaDispositivo.value, 'left')].join(' ');
 });
 
 const originClass = computed(() => {
-    return {
-        left: 'origin-left',
-        center: 'origin-center',
-        right: 'origin-right',
-    }[align.value] || 'origin-left';
+    return getTransformOriginAlignmentClasses(resolvedAlign.value, vistaDispositivo.value);
 });
 
 // Efecto interactivo al pasar el ratón (Hover)
@@ -97,7 +105,7 @@ const hoverEffect = computed(() => props.content?.hover_effect || 'zoom_smooth')
 
 const linkEffectClasses = computed(() => {
     if (!url.value) return '';
-    return `builder-icon-link align-${align.value} hover-${hoverEffect.value} cursor-pointer`;
+    return ['builder-icon-link', originClass.value, `hover-${hoverEffect.value}`, 'cursor-pointer'].join(' ');
 });
 
 // Cálculo del Tamaño en Píxeles

@@ -9,6 +9,7 @@ import { computed, inject, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getHeadingAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const { sanitize } = useSanitize();
 
@@ -19,8 +20,9 @@ const props = defineProps({
 
 const { animAttrs, animStyle } = useElementAnimation(props);
 
-// Simulación de dispositivo en el maquetador visual (Escritorio, Tablet, Móvil)
+// Simulación de dispositivo y herencia horizontal de columna
 const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -52,15 +54,16 @@ const textContent = computed(() => props.content?.text || 'Encabezado sin títul
 const subtitleText = computed(() => props.content?.subtitle || '');
 const subtitlePosition = computed(() => props.content?.subtitle_position || 'below');
 
-// Alineación del contenedor
+// Alineación horizontal responsiva del contenedor (con herencia opcional de columna)
 const alignClass = computed(() => {
-    const align = props.content?.align || 'left';
-    return {
-        left: 'text-left items-start',
-        center: 'text-center items-center',
-        right: 'text-right items-end',
-        justify: 'text-justify items-start',
-    }[align] || 'text-left items-start';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getHeadingAlignmentClasses(resolved, vistaDispositivo.value);
 });
 
 import { getHeadingClasses } from '@/Utils/headingScale';

@@ -11,7 +11,7 @@ import axios from 'axios';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
-import AnimationBlock from './AnimationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -146,6 +146,16 @@ const opcionesSombra = [
             </div>
         </div>
 
+        <!-- Alineación Horizontal Responsiva del Botón de Envío -->
+        <ResponsiveAlignmentControl
+            :target="content"
+            field="button_align"
+            mode="button"
+            defaultDesktop="left"
+            label="Alineación del Botón de Envío"
+            help="Permite cambiar la alineación o ancho completo del botón de envío en PC, Tablet y Móvil."
+        />
+
         <!-- Opciones de UX -->
         <div class="space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-700">
             <div class="flex items-center justify-between">
@@ -158,10 +168,7 @@ const opcionesSombra = [
             </div>
         </div>
 
-        <!-- Animaciones -->
-        <AnimationBlock :elementoSeleccionado="elementoSeleccionado" />
-
-        <!-- Personalización Avanzada -->
-        <AdvancedCustomizationBlock :elementoSeleccionado="elementoSeleccionado" />
+        <!-- Animaciones y Personalización Avanzada -->
+        <AdvancedCustomizationBlock :content="content" />
     </div>
 </template>

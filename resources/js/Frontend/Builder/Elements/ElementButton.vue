@@ -5,11 +5,12 @@
  * tamaños (sm, md, lg), icono acompañante en PrimeIcons (izquierda/derecha), alineación (izquierda, centro, derecha, ancho completo),
  * márgenes e ID/clases/CSS personalizado.
  */
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
 import { esNavegacionInertia } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getButtonAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const { sanitize } = useSanitize();
 
@@ -19,6 +20,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -46,19 +49,22 @@ const variant = computed(() => props.content?.variant || 'primary');
 const size = computed(() => props.content?.size || 'md');
 const icon = computed(() => props.content?.icon || '');
 const iconPosition = computed(() => props.content?.icon_position || 'left');
-const align = computed(() => props.content?.align || 'left');
 
 const esSpa = computed(() => esNavegacionInertia(url.value, target.value));
 
-// Alineación del contenedor
-const alignClass = computed(() => {
-    return {
-        left: 'text-left flex justify-start',
-        center: 'text-center flex justify-center',
-        right: 'text-right flex justify-end',
-        full: 'w-full block',
-    }[align.value] || 'text-left flex justify-start';
+// Alineación responsiva del contenedor y ancho adaptativo del botón (soporta cambio a 100% en móvil)
+const buttonAlignment = computed(() => {
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getButtonAlignmentClasses(resolved, vistaDispositivo.value);
 });
+
+const alignClass = computed(() => buttonAlignment.value.wrapperClass);
 
 // Clases de tamaño del botón
 const sizeClass = computed(() => {
@@ -81,7 +87,7 @@ const buttonClasses = computed(() => {
     if (variant.value === 'link') {
         return [
             'inline-flex items-center font-bold hover:underline transition-colors focus:outline-none cursor-pointer',
-            align.value === 'full' ? 'w-full justify-center' : '',
+            buttonAlignment.value.buttonWidthClass,
             sizeClass.value,
             customClasses.value
         ].filter(Boolean).join(' ');
@@ -91,7 +97,7 @@ const buttonClasses = computed(() => {
 
     return [
         base,
-        align.value === 'full' ? 'w-full' : '',
+        buttonAlignment.value.buttonWidthClass,
         sizeClass.value,
         customClasses.value
     ].filter(Boolean).join(' ');

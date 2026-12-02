@@ -12,6 +12,7 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import VideoUploader from '@/Components/Admin/VideoUploader.vue';
 import ImageUploader from '@/Components/Admin/ImageUploader.vue';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import DynamicTagSelector from '../DynamicTagSelector.vue';
 
 const props = defineProps({
@@ -270,42 +271,32 @@ watch(
                 />
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Ancho Máximo (Max Width)</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content.max_width || '100%'"
-                        @update:modelValue="(val) => elementoSeleccionado.content.max_width = val"
-                        :options="[
-                            { label: '100% Ancho Total', value: '100%' },
-                            { label: '75% Ancho Fila', value: '75%' },
-                            { label: '50% Ancho Fila', value: '50%' },
-                            { label: 'Max 800px', value: '800px' },
-                            { label: 'Max 600px', value: '600px' },
-                            { label: 'Max 400px', value: '400px' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Alineación Horizontal</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content.align || 'center'"
-                        @update:modelValue="(val) => elementoSeleccionado.content.align = val"
-                        :options="[
-                            { label: 'Izquierda', value: 'left' },
-                            { label: 'Centrado', value: 'center' },
-                            { label: 'Derecha', value: 'right' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
+            <div>
+                <label class="block text-xs font-semibold mb-1">Ancho Máximo (Max Width)</label>
+                <Select
+                    :modelValue="elementoSeleccionado.content.max_width || '100%'"
+                    @update:modelValue="(val) => elementoSeleccionado.content.max_width = val"
+                    :options="[
+                        { label: '100% Ancho Total', value: '100%' },
+                        { label: '75% Ancho Fila', value: '75%' },
+                        { label: '50% Ancho Fila', value: '50%' },
+                        { label: 'Max 800px', value: '800px' },
+                        { label: 'Max 600px', value: '600px' },
+                        { label: 'Max 400px', value: '400px' }
+                    ]"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs"
+                />
             </div>
+
+            <ResponsiveAlignmentControl
+                :target="elementoSeleccionado.content"
+                field="align"
+                mode="basic"
+                defaultDesktop="center"
+                label="Alineación Horizontal"
+            />
 
             <div class="grid grid-cols-2 gap-3">
                 <div>

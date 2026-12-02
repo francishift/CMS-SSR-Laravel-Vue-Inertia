@@ -3,7 +3,7 @@
  * Inspector Atómico para el Elemento Acordeón (FAQ).
  * Controla ítems de preguntas/respuestas, comportamiento solitario/múltiple, estilos visuales, tamaño de título y márgenes.
  */
-import { ref } from 'vue';
+import { ref, computed, inject } from 'vue';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
@@ -28,7 +28,15 @@ const emit = defineEmits([
 
 import { OPCIONES_TAMANO_VISUAL, OPCIONES_TAMANO_VISUAL_RESPONSIVE } from '@/Utils/headingScale';
 
-const dispositivoTamanoTituloAcc = ref('desktop');
+const vistaDispositivoGlobal = inject('vistaDispositivo', null);
+const dispositivoTamanoTituloAccLocal = ref('desktop');
+const dispositivoTamanoTituloAcc = computed({
+    get: () => vistaDispositivoGlobal?.value || dispositivoTamanoTituloAccLocal.value,
+    set: (val) => {
+        dispositivoTamanoTituloAccLocal.value = val;
+        if (vistaDispositivoGlobal) vistaDispositivoGlobal.value = val;
+    },
+});
 const opcionesTamanoVisualAccordion = OPCIONES_TAMANO_VISUAL;
 const opcionesTamanoVisualAccordionTabletMobile = OPCIONES_TAMANO_VISUAL_RESPONSIVE;
 </script>

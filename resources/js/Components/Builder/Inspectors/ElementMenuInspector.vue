@@ -8,6 +8,7 @@ import { computed, watch } from 'vue';
 import Select from 'primevue/select';
 import { usePage } from '@inertiajs/vue3';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -65,12 +66,6 @@ const opcionesOrientacion = [
     { label: 'Vertical (En lista)', value: 'vertical', icon: 'pi pi-bars' },
 ];
 
-const opcionesAlineacion = [
-    { label: 'Izquierda', value: 'left', icon: 'pi pi-align-left' },
-    { label: 'Centro', value: 'center', icon: 'pi pi-align-center' },
-    { label: 'Derecha', value: 'right', icon: 'pi pi-align-right' },
-];
-
 const opcionesTamano = [
     { label: 'Extra Pequeño (xs)', value: 'xs' },
     { label: 'Pequeño (sm - Estándar)', value: 'sm' },
@@ -100,7 +95,7 @@ watch(
             if (!el.content) el.content = {};
             if (!el.content.source) el.content.source = 'location_header';
             if (!el.content.orientation) el.content.orientation = 'horizontal';
-            if (!el.content.align) el.content.align = 'left';
+            if (el.content.align === undefined) el.content.align = '';
             if (!el.content.size) el.content.size = 'sm';
             if (!el.content.color) el.content.color = 'default';
             if (!el.content.gap) el.content.gap = 'gap-4';
@@ -150,27 +145,14 @@ watch(
             </div>
         </div>
 
-        <!-- Alineación del Menú -->
-        <div class="space-y-1.5">
-            <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Alineación</label>
-            <div class="grid grid-cols-3 gap-2">
-                <button
-                    v-for="op in opcionesAlineacion"
-                    :key="op.value"
-                    type="button"
-                    :class="[
-                        'p-2 rounded-lg border text-center flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all cursor-pointer',
-                        (elementoSeleccionado.content.align || 'left') === op.value
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
-                            : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
-                    ]"
-                    @click="elementoSeleccionado.content.align = op.value"
-                >
-                    <i :class="[op.icon, 'text-sm']" />
-                    <span>{{ op.label }}</span>
-                </button>
-            </div>
-        </div>
+        <!-- Alineación Horizontal Responsiva del Menú -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="basic"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Tamaño de Fuente de los Enlaces -->
         <div class="space-y-1.5">

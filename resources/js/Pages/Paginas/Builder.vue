@@ -183,13 +183,20 @@ const notificarCambioLayout = () => {
             type: 'CMS_BUILDER_UPDATE_LAYOUT',
             layout: JSON.parse(JSON.stringify(layout.value)),
             selectedId: elementoSeleccionado.value?.id,
+            device: vistaDispositivo.value,
         });
     }
 };
 
-// Sincronización continua en memoria del layout al iframe en tiempo real (< 1ms)
+// Sincronización continua en memoria del layout y dispositivo activo al iframe en tiempo real (< 1ms)
 watch(layout, notificarCambioLayout, { deep: true });
 watch(elementoSeleccionado, notificarCambioLayout, { deep: true });
+watch(vistaDispositivo, (nuevoDispositivo) => {
+    sendToIframe({
+        type: 'CMS_BUILDER_SET_DEVICE',
+        device: nuevoDispositivo,
+    });
+});
 
 // Sincronizar desplazamiento al elemento seleccionado
 watch(elementoSeleccionado, (elem) => {
@@ -523,11 +530,12 @@ const handleWindowMessage = (event) => {
         if (event.data.theme === 'dark' || event.data.theme === 'light') {
             temaPreview.value = event.data.theme;
         }
-        // Enviar de inmediato el layout actual al iframe recién montado
+        // Enviar de inmediato el layout actual y dispositivo activo al iframe recién montado
         sendToIframe({
             type: 'CMS_BUILDER_UPDATE_LAYOUT',
             layout: JSON.parse(JSON.stringify(layout.value)),
             selectedId: elementoSeleccionado.value?.id,
+            device: vistaDispositivo.value,
         });
     } else if (event.data.type === 'CMS_PREVIEW_THEME_CHANGED') {
         if (event.data.theme === 'dark' || event.data.theme === 'light') {

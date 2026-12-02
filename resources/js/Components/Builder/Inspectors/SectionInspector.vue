@@ -3,7 +3,7 @@
  * Inspector Atómico de Opciones de Sección.
  * Controla anchos de contenedor, altura, paddings, márgenes, fondos, overlays, sticky, ID, clases y CSS.
  */
-import { ref, computed } from 'vue';
+import { ref, computed, inject } from 'vue';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Checkbox from 'primevue/checkbox';
@@ -33,9 +33,20 @@ const props = defineProps({
     opcionesBgHideMobile: { type: Array, default: () => [] },
 });
 
-const dispositivoEspaciado = ref('desktop');
-const dispositivoFondo = ref('desktop');
-const dispositivoFondoDark = ref('desktop');
+const vistaDispositivoGlobal = inject('vistaDispositivo', null);
+const dispositivoLocal = ref('desktop');
+
+const dispositivoSincronizado = computed({
+    get: () => vistaDispositivoGlobal?.value || dispositivoLocal.value,
+    set: (val) => {
+        dispositivoLocal.value = val;
+        if (vistaDispositivoGlobal) vistaDispositivoGlobal.value = val;
+    },
+});
+
+const dispositivoEspaciado = dispositivoSincronizado;
+const dispositivoFondo = dispositivoSincronizado;
+const dispositivoFondoDark = dispositivoSincronizado;
 const temaFondo = ref('light');
 
 function seleccionarTemaFondo(tema) {

@@ -8,6 +8,7 @@
 import { computed, inject, ref } from 'vue';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getProseTextAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -16,8 +17,9 @@ const props = defineProps({
 
 const { animAttrs, animStyle } = useElementAnimation(props);
 
-// Simulación de dispositivo en el maquetador visual (Escritorio, Tablet, Móvil)
+// Simulación de dispositivo y herencia horizontal de columna
 const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -93,15 +95,16 @@ const weightClass = computed(() => {
     }[weight] || '';
 });
 
-// Alineación horizontal
+// Alineación horizontal responsiva (con herencia de columna y prioridad sobre clases Quill en overrides)
 const alignClass = computed(() => {
-    const align = props.content?.align;
-    return {
-        left: 'text-left [&_p]:text-left',
-        center: 'text-center [&_p]:text-center',
-        right: 'text-right [&_p]:text-right',
-        justify: 'text-justify [&_p]:text-justify',
-    }[align] || 'text-left';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getProseTextAlignmentClasses(resolved, vistaDispositivo.value);
 });
 
 // Maquetación en múltiples columnas (Estilo periódico)

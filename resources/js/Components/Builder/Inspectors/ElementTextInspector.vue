@@ -7,6 +7,7 @@ import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
 import WysiwygEditor from '@/Components/Admin/WysiwygEditor.vue';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import DynamicTagSelector from '../DynamicTagSelector.vue';
 
 const props = defineProps({
@@ -66,8 +67,8 @@ function insertarEtiqueta(tag) {
             </div>
         </div>
 
-        <!-- Tamaño, Peso y Alineación -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Tamaño y Peso Tipográfico -->
+        <div class="grid grid-cols-2 gap-3">
             <div>
                 <label class="block text-xs font-semibold mb-1">Tamaño Fuente</label>
                 <Select
@@ -102,23 +103,16 @@ function insertarEtiqueta(tag) {
                     class="w-full text-xs"
                 />
             </div>
-            <div>
-                <label class="block text-xs font-semibold mb-1">Alineación</label>
-                <Select
-                    :modelValue="elementoSeleccionado.content.align || 'left'"
-                    @update:modelValue="(val) => elementoSeleccionado.content.align = val"
-                    :options="[
-                        { label: 'Izquierda', value: 'left' },
-                        { label: 'Centro', value: 'center' },
-                        { label: 'Derecha', value: 'right' },
-                        { label: 'Justificado', value: 'justify' }
-                    ]"
-                    optionLabel="label"
-                    optionValue="value"
-                    class="w-full text-xs"
-                />
-            </div>
         </div>
+
+        <!-- Alineación Horizontal Responsiva Unificada -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="text"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Color y Letra Capitular (Drop Cap) -->
         <div class="grid grid-cols-2 gap-3 items-center">

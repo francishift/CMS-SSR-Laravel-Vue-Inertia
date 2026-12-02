@@ -15,10 +15,11 @@
  * - Validación doble: Cliente (UX) + Servidor (seguridad real).
  * - Anti-enumeración: Se usa slug público, no ID numérico.
  */
-import { computed, onMounted, onBeforeUnmount, ref, reactive, nextTick, watch, defineAsyncComponent } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, reactive, nextTick, watch, defineAsyncComponent, inject } from 'vue';
 import axios from 'axios';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
+import { resolveResponsiveAlignment, getButtonAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const PageBuilderRenderer = defineAsyncComponent(() => import('@/Frontend/Builder/PageBuilderRenderer.vue'));
 
@@ -30,6 +31,8 @@ const props = defineProps({
 
 const { animAttrs, animStyle } = useElementAnimation(props);
 const { sanitize } = useSanitize();
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // ─── Estado del Modal Legal (Términos / Privacidad) ──────────────────────────
 const modalLegalVisible = ref(false);
@@ -609,10 +612,18 @@ const botonColor = computed(() => {
     }[c] || 'bg-emerald-600 hover:bg-emerald-700 text-white focus:ring-emerald-500';
 });
 
-const botonAlineacion = computed(() => {
-    const a = settings.value?.submit_button_align || 'left';
-    return { left: 'justify-start', center: 'justify-center', right: 'justify-end', full: '' }[a] || 'justify-start';
+const botonAlineacionEstilos = computed(() => {
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.button_align || settings.value?.submit_button_align || '',
+        tablet: props.content?.button_align_tablet,
+        mobile: props.content?.button_align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getButtonAlignmentClasses(resolved, vistaDispositivo.value);
 });
+
+const botonAlineacion = computed(() => botonAlineacionEstilos.value.wrapperClass);
 
 // ID personalizado y clases del inspector
 const customId = computed(() => props.content?.element_id || undefined);
@@ -1076,7 +1087,7 @@ function opcionesCampo(campo) {
             ></div>
 
             <!-- Botón de envío -->
-            <div class="pt-4" :class="['flex', botonAlineacion]">
+            <div class="pt-4" :class="[botonAlineacion]">
                 <button
                     type="submit"
                     :disabled="estado === 'submitting'"
@@ -1084,7 +1095,7 @@ function opcionesCampo(campo) {
                         'form-submit-btn relative inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-zinc-900',
                         botonColor,
                         estado === 'submitting' ? 'opacity-80 cursor-not-allowed' : 'hover:shadow-lg active:scale-[0.98]',
-                        settings.submit_button_align === 'full' ? 'w-full' : '',
+                        botonAlineacionEstilos.buttonWidthClass,
                     ]"
                 >
                     <!-- Spinner de envío -->

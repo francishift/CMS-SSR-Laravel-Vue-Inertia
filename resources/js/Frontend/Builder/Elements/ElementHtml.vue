@@ -4,8 +4,9 @@
  * Soporta HTML raw, SVGs, iFrames, formularios, etiquetas <style>, ID único, Clases CSS adicionales,
  * alineación horizontal, márgenes independientes y ejecución nativa de <script>.
  */
-import { computed, onMounted, ref, watch, nextTick } from 'vue';
+import { computed, onMounted, ref, watch, nextTick, inject } from 'vue';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
+import { resolveResponsiveAlignment, getPlainTextAlignmentClasses } from '@/Utils/alignmentUtils';
 
 import { resolverShortcodes, normalizarEventosInlineHtml, sanitizeInlineCss } from '@/Composables/useSanitize';
 
@@ -14,6 +15,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 const containerRef = ref(null);
 
@@ -27,15 +30,16 @@ const customId = computed(() => props.content?.element_id || undefined);
 const customClasses = computed(() => props.content?.custom_classes || '');
 const customCss = computed(() => sanitizeInlineCss(props.content?.custom_css || ''));
 
-// Alineación horizontal
+// Alineación horizontal responsiva (con herencia de columna)
 const alignClass = computed(() => {
-    const align = props.content?.align || 'left';
-    return {
-        left: 'text-left',
-        center: 'text-center',
-        right: 'text-right',
-        justify: 'text-justify',
-    }[align] || 'text-left';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+    return getPlainTextAlignmentClasses(resolved, vistaDispositivo.value);
 });
 
 // Márgenes Top y Bottom independientes

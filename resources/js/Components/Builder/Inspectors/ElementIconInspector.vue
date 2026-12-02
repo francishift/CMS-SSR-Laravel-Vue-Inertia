@@ -17,6 +17,7 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import IconPicker from '@/Components/Admin/IconPicker.vue';
 import DynamicTagSelector from '@/Components/Builder/DynamicTagSelector.vue';
 import AnimationBlock from './AnimationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -50,7 +51,7 @@ function inicializarIconConfig() {
     if (c.icon_bg_color === undefined) c.icon_bg_color = 'primary_soft';
     if (c.custom_color === undefined) c.custom_color = '';
     if (c.custom_bg_color === undefined) c.custom_bg_color = '';
-    if (c.align === undefined) c.align = 'left';
+    if (c.align === undefined) c.align = '';
     if (c.margin_top === undefined) c.margin_top = 'none';
     if (c.margin_bottom === undefined) c.margin_bottom = 'none';
 }
@@ -101,12 +102,6 @@ const opcionesColorFondo = [
     { label: 'Ámbar Suave', value: 'amber_soft' },
     { label: 'Rosa Suave', value: 'rose_soft' },
     { label: 'Color Personalizado HEX', value: 'custom' },
-];
-
-const opcionesAlineacion = [
-    { label: 'Izquierda', value: 'left', icon: 'pi pi-align-left' },
-    { label: 'Centro', value: 'center', icon: 'pi pi-align-center' },
-    { label: 'Derecha', value: 'right', icon: 'pi pi-align-right' },
 ];
 
 const opcionesMargen = [
@@ -377,26 +372,15 @@ const opcionesEfectoHover = [
                 </p>
             </div>
 
-            <!-- Alineación Horizontal -->
-            <div class="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Alineación</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button
-                        v-for="op in opcionesAlineacion"
-                        :key="op.value"
-                        type="button"
-                        :class="[
-                            'p-2 rounded-lg border text-center flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer',
-                            (elementoSeleccionado.content.align || 'left') === op.value
-                                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20'
-                                : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
-                        ]"
-                        @click="elementoSeleccionado.content.align = op.value"
-                    >
-                        <i :class="[op.icon, 'text-xs']" />
-                        <span>{{ op.label }}</span>
-                    </button>
-                </div>
+            <!-- Alineación Horizontal Responsiva -->
+            <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <ResponsiveAlignmentControl
+                    :target="elementoSeleccionado.content"
+                    field="align"
+                    mode="basic"
+                    defaultDesktop="left"
+                    label="Alineación Horizontal"
+                />
             </div>
         </div>
 
@@ -407,6 +391,15 @@ const opcionesEfectoHover = [
                     <i class="pi pi-star text-xs" />
                     <span>Disposición & Estilo del Icono</span>
                 </div>
+
+                <!-- Alineación Horizontal Responsiva también accesible desde Disposición -->
+                <ResponsiveAlignmentControl
+                    :target="elementoSeleccionado.content"
+                    field="align"
+                    mode="basic"
+                    defaultDesktop="left"
+                    label="Alineación Horizontal"
+                />
 
                 <!-- 1. Tamaño del Icono -->
                 <div class="space-y-1.5">

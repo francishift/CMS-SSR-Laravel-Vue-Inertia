@@ -8,6 +8,7 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import IconPicker from '@/Components/Admin/IconPicker.vue';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import DynamicTagSelector from '../DynamicTagSelector.vue';
 
 const props = defineProps({
@@ -93,23 +94,14 @@ function insertarEtiquetaUrl(tag) {
             </div>
         </div>
 
-        <!-- Alineación Horizontal -->
-        <div>
-            <label class="block text-xs font-semibold mb-1">Alineación Horizontal</label>
-            <Select
-                :modelValue="elementoSeleccionado.content.align || 'left'"
-                @update:modelValue="(val) => elementoSeleccionado.content.align = val"
-                :options="[
-                    { label: 'A la Izquierda', value: 'left' },
-                    { label: 'Al Centro', value: 'center' },
-                    { label: 'A la Derecha', value: 'right' },
-                    { label: 'Ancho Completo (100%)', value: 'full' }
-                ]"
-                optionLabel="label"
-                optionValue="value"
-                class="w-full text-xs"
-            />
-        </div>
+        <!-- Alineación Horizontal Responsiva -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="button"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Icono Acompañante y Posición -->
         <div class="grid grid-cols-3 gap-2">

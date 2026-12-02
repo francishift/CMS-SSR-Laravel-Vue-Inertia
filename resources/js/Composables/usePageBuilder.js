@@ -179,7 +179,7 @@ export function usePageBuilder(props) {
     const anchuraPrevisualizacion = computed(() => {
         return {
             desktop: 'w-full border border-zinc-200 dark:border-zinc-800 shadow-sm',
-            tablet: 'w-full max-w-[770px] mx-auto shadow-2xl rounded-2xl border border-zinc-300 dark:border-zinc-700 my-4',
+            tablet: 'w-full max-w-[820px] mx-auto shadow-2xl rounded-2xl border border-zinc-300 dark:border-zinc-700 my-4',
             mobile: 'w-full max-w-[375px] mx-auto shadow-2xl rounded-2xl border border-zinc-300 dark:border-zinc-700 my-4',
         }[vistaDispositivo.value] || 'w-full';
     });
@@ -909,7 +909,7 @@ export function usePageBuilder(props) {
 
         let content = {};
         if (tipo === 'heading') {
-            content = { text: 'Nuevo Encabezado', tag: 'h2', align: 'left' };
+            content = { text: 'Nuevo Encabezado', tag: 'h2', align: '' };
         } else if (tipo === 'text') {
             content = { html: '<p>Este es un nuevo párrafo de texto enriquecido.</p>' };
         } else if (tipo === 'accordion') {
@@ -945,7 +945,7 @@ export function usePageBuilder(props) {
                 icon_bg_color: 'primary_soft',
                 custom_color: '',
                 custom_bg_color: '',
-                align: 'left',
+                align: '',
                 margin_top: 'none',
                 margin_bottom: 'none',
             };
@@ -964,7 +964,7 @@ export function usePageBuilder(props) {
                 home_button_label: 'Todos los Artículos',
                 home_button_url: '',
                 home_button_icon: 'pi pi-th-large',
-                align: 'center',
+                align: '',
                 margin_top: 'md',
                 margin_bottom: 'none',
             };
@@ -984,7 +984,7 @@ export function usePageBuilder(props) {
                 aspect_ratio: '16:9',
                 object_fit: 'cover',
                 max_width: '100%',
-                align: 'center',
+                align: '',
                 rounded: 'lg',
                 shadow: 'md',
                 overlay_enabled: false,
@@ -992,9 +992,9 @@ export function usePageBuilder(props) {
                 show_play_button: true,
             };
         } else if (tipo === 'menu') {
-            content = { source: 'location_header', orientation: 'horizontal', align: 'left', size: 'sm', color: 'default', gap: 'gap-4' };
+            content = { source: 'location_header', orientation: 'horizontal', align: '', size: 'sm', color: 'default', gap: 'gap-4' };
         } else if (tipo === 'social') {
-            content = { style_preset: 'soft', align: 'left', size: 'md', color_preset: 'brand' };
+            content = { style_preset: 'soft', align: '', size: 'md', color_preset: 'brand' };
         } else if (tipo === 'html') {
             content = { code: '<div><p>Código HTML personalizado</p></div>' };
         } else if (tipo === 'sublayout') {
@@ -1002,7 +1002,7 @@ export function usePageBuilder(props) {
                 layout: '1/2+1/2',
                 gap: 'md',
                 align: 'center',
-                justify: 'start',
+                justify: '',
                 margin_top: 'none',
                 margin_bottom: 'none',
                 rows: [
@@ -1011,7 +1011,7 @@ export function usePageBuilder(props) {
                         layout: '1/2+1/2',
                         gap: 'md',
                         align: 'center',
-                        justify: 'start',
+                        justify: '',
                         columns: [
                             { id: uuid(), width: { xs: '1/1', md: '1/2' }, elements: [] },
                             { id: uuid(), width: { xs: '1/1', md: '1/2' }, elements: [] },

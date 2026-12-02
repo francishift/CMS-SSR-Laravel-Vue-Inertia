@@ -7,9 +7,10 @@
  * Soporta alineación (izquierda, centro, derecha) y bordes redondeados.
  */
 import ResponsiveImage from '@/Frontend/Components/ResponsiveImage.vue';
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
+import { resolveResponsiveAlignment, getFlexJustifyClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -17,6 +18,8 @@ const props = defineProps({
 });
 
 const { animAttrs, animStyle } = useElementAnimation(props);
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
 
 // Personalización avanzada
 const customId = computed(() => props.content?.element_id || undefined);
@@ -65,13 +68,24 @@ const roundedClass = computed(() => {
     }[r] || 'rounded-none';
 });
 
-// Alineación del contenedor
+const tieneAnchoExplicito = computed(() => Boolean(props.content?.max_width_px || props.content?.width_px));
+
+// Alineación responsiva del contenedor de imagen (preserva w-full puro en banners sin ancho ni alineación explícita)
 const alignContainerClass = computed(() => {
-    const a = props.content?.align;
-    if (a === 'center') return 'flex justify-center w-full';
-    if (a === 'right') return 'flex justify-end w-full';
-    if (a === 'left') return 'flex justify-start w-full';
-    return 'w-full';
+    const resolved = resolveResponsiveAlignment({
+        desktop: props.content?.align,
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+
+    const tieneAlineacionActiva = resolved.hasExplicitDesktop || resolved.hasExplicitTablet || resolved.hasExplicitMobile;
+    if (!tieneAlineacionActiva && !tieneAnchoExplicito.value && !esImagenSvg.value) {
+        return 'w-full';
+    }
+
+    return ['flex w-full', getFlexJustifyClasses(resolved, vistaDispositivo.value, 'left')].join(' ');
 });
 
 // Estilos de dimensiones en píxeles (px) compatibles con columnas tanto `w-full` como `w-auto`
@@ -90,8 +104,6 @@ const imageStyle = computed(() => {
     }
     return styles;
 });
-
-const tieneAnchoExplicito = computed(() => Boolean(props.content?.max_width_px || props.content?.width_px));
 
 // Filtro Monocromo Blanco (Efecto Logo) y filtros de color
 const filterClass = computed(() => {

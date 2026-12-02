@@ -12,6 +12,7 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import ImageUploader from '@/Components/Admin/ImageUploader.vue';
 import VideoUploader from '@/Components/Admin/VideoUploader.vue';
 import AnimationBlock from './AnimationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import {
     COLUMN_WIDTH_GROUPS,
     getColumnWidthOptionsWithInherit,
@@ -393,10 +394,21 @@ const bgVideoPlaybackRateModel = computed({
                 </div>
             </div>
 
+            <!-- Alineación Horizontal Responsiva de los Elementos de la Columna -->
+            <ResponsiveAlignmentControl
+                :target="elementoSeleccionado"
+                field="content_align"
+                mode="column"
+                defaultDesktop="none"
+                label="Alineación Horizontal (Elementos)"
+                help="Alinea todos los elementos de esta columna según el dispositivo (ej. Derecha en PC y Centro en Tablet/Móvil). Cada elemento puede sobrescribirla si lo necesitas."
+            />
+
             <!-- Alineación Vertical del Contenido de la Columna -->
             <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Alineación Vertical del Contenido
+                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                    <i class="pi pi-arrows-v text-[11px] text-emerald-600 dark:text-emerald-400" />
+                    <span>Alineación Vertical en la Columna</span>
                 </label>
                 <div class="grid grid-cols-2 gap-2">
                     <button

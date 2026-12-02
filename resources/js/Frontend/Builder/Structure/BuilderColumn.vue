@@ -28,6 +28,7 @@ import ElementForm from '../Elements/ElementForm.vue';
 import { computed, inject, provide, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { calculateColumnLayoutClasses } from '@/Config/gridPresets';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
+import { resolveResponsiveAlignment, getPlainTextAlignmentClasses } from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     column: { type: Object, required: true },
@@ -41,7 +42,7 @@ const props = defineProps({
     isLast: { type: Boolean, default: false },
 });
 
-const vistaDispositivo = inject('vistaDispositivo', ref('desktop'));
+const vistaDispositivo = inject('vistaDispositivo', ref(null));
 const parentSectionDelay = inject('parentSectionDelay', ref(0));
 const sectionCascadeConfig = inject('sectionCascadeConfig', ref({
     animation: 'none',
@@ -50,13 +51,35 @@ const sectionCascadeConfig = inject('sectionCascadeConfig', ref({
     stagger: 100,
 }));
 
+// Configuración de alineación horizontal de la columna transmitida a todos sus elementos hijos
+const columnHorizontalAlign = computed(() => ({
+    desktop: props.column?.content_align || props.column?.settings?.content_align || '',
+    tablet: props.column?.content_align_tablet || props.column?.settings?.content_align_tablet || '',
+    mobile: props.column?.content_align_mobile || props.column?.settings?.content_align_mobile || '',
+}));
+
+provide('columnHorizontalAlign', columnHorizontalAlign);
+
+const columnTextAlignClass = computed(() => {
+    const cfg = columnHorizontalAlign.value;
+    const hasAny = (cfg.desktop && cfg.desktop !== 'none') || cfg.tablet || cfg.mobile;
+    if (!hasAny) return '';
+    const resolved = resolveResponsiveAlignment({
+        desktop: cfg.desktop,
+        tablet: cfg.tablet,
+        mobile: cfg.mobile,
+        fallback: 'left',
+    });
+    return getPlainTextAlignmentClasses(resolved, vistaDispositivo.value);
+});
+
 // Clases de ancho y orden responsivo
 const layoutClasses = computed(() => {
     return calculateColumnLayoutClasses(
         props.column,
         props.colIndex,
         props.rowLayout,
-        vistaDispositivo.value
+        vistaDispositivo.value || 'desktop'
     );
 });
 
@@ -435,7 +458,7 @@ watch(
             <!-- Estilos CSS personalizados si existen -->
             <component :is="'style'" v-if="column.custom_css" v-html="sanitizeInlineCss(column.custom_css)" />
 
-            <div :class="['w-full space-y-4 relative z-10', wrapperAlignClass]">
+            <div :class="['w-full space-y-4 relative z-10', wrapperAlignClass, columnTextAlignClass]">
                 <template v-for="element in column.elements || []" :key="element.id">
                     <component
                         :is="elementComponents[element.type] || ElementText"

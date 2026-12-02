@@ -6,6 +6,7 @@
 import Textarea from 'primevue/textarea';
 import Select from 'primevue/select';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -28,23 +29,14 @@ const props = defineProps({
             </span>
         </div>
 
-        <!-- Alineación Horizontal -->
-        <div>
-            <label class="block text-xs font-semibold mb-1">Alineación Horizontal</label>
-            <Select
-                :modelValue="elementoSeleccionado.content.align || 'left'"
-                @update:modelValue="(val) => elementoSeleccionado.content.align = val"
-                :options="[
-                    { label: 'Izquierda', value: 'left' },
-                    { label: 'Centro', value: 'center' },
-                    { label: 'Derecha', value: 'right' },
-                    { label: 'Justificado', value: 'justify' }
-                ]"
-                optionLabel="label"
-                optionValue="value"
-                class="w-full text-xs"
-            />
-        </div>
+        <!-- Alineación Horizontal Responsiva -->
+        <ResponsiveAlignmentControl
+            :target="elementoSeleccionado.content"
+            field="align"
+            mode="text"
+            defaultDesktop="left"
+            label="Alineación Horizontal"
+        />
 
         <!-- Márgenes Top y Bottom -->
         <div class="grid grid-cols-2 gap-3">

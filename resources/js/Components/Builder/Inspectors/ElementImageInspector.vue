@@ -10,6 +10,7 @@ import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
 import ImageUploader from '@/Components/Admin/ImageUploader.vue';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import DynamicTagSelector from '../DynamicTagSelector.vue';
 
 const props = defineProps({
@@ -112,50 +113,13 @@ function insertarEtiquetaAlt(tag) {
                 </div>
             </div>
 
-            <div>
-                <label class="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Alineación de la Imagen</label>
-                <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        @click="elementoSeleccionado.content.align = 'left'"
-                        :class="[
-                            'px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
-                            (!elementoSeleccionado.content.align || elementoSeleccionado.content.align === 'left')
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold'
-                                : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
-                        ]"
-                    >
-                        <i class="pi pi-align-left text-xs" />
-                        <span>Izquierda</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="elementoSeleccionado.content.align = 'center'"
-                        :class="[
-                            'px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
-                            elementoSeleccionado.content.align === 'center'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold'
-                                : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
-                        ]"
-                    >
-                        <i class="pi pi-align-center text-xs" />
-                        <span>Centro</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="elementoSeleccionado.content.align = 'right'"
-                        :class="[
-                            'px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
-                            elementoSeleccionado.content.align === 'right'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold'
-                                : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
-                        ]"
-                    >
-                        <i class="pi pi-align-right text-xs" />
-                        <span>Derecha</span>
-                    </button>
-                </div>
-            </div>
+            <ResponsiveAlignmentControl
+                :target="elementoSeleccionado.content"
+                field="align"
+                mode="basic"
+                defaultDesktop="left"
+                label="Alineación de la Imagen"
+            />
         </div>
 
         <!-- 4. FILTRO VISUAL Y MONOCROMO (EFECTO BLANCO COMO LOGO) -->

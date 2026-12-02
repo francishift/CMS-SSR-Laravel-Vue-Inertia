@@ -9,6 +9,7 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Button from 'primevue/button';
 import ToggleSwitch from 'primevue/toggleswitch';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -280,14 +281,6 @@ const opcionesAlign = [
     { label: 'Estirar Altura (Stretch)', value: 'stretch' },
 ];
 
-// Opciones de Alineación Horizontal / Distribución
-const opcionesJustify = [
-    { label: 'Izquierda (Start)', value: 'start' },
-    { label: 'Centro (Center)', value: 'center' },
-    { label: 'Derecha (End)', value: 'end' },
-    { label: 'Espacio Distribuido (Between)', value: 'between' },
-];
-
 // Opciones de Márgenes
 const opcionesMargen = [
     { label: 'Ninguno (0)', value: 'none' },
@@ -483,18 +476,17 @@ function getElementLabel(type) {
                     />
                 </div>
 
-                <!-- Alineación Horizontal -->
+                <!-- Alineación Horizontal Responsiva -->
                 <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                        Distribución Horizontal (Justify)
-                    </label>
-                    <Select
-                        v-model="primeraFila.justify"
-                        :options="opcionesJustify"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                        @change="() => { elementoSeleccionado.content.justify = primeraFila.justify; emit('refrescar-previsualizacion'); }"
+                    <ResponsiveAlignmentControl
+                        :target="primeraFila"
+                        :syncTarget="elementoSeleccionado.content"
+                        field="justify"
+                        mode="distribute"
+                        defaultDesktop="start"
+                        label="Alineación / Distribución Horizontal"
+                        help="Controla hacia qué lado se agrupan o distribuyen las subcolumnas en PC, Tablet y Móvil."
+                        @change="emit('refrescar-previsualizacion')"
                     />
                 </div>
 

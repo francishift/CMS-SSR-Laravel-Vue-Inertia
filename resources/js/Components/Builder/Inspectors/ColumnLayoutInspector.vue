@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import Select from 'primevue/select';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 import {
     COLUMN_WIDTH_GROUPS,
     getColumnWidthOptionsWithInherit,
@@ -281,6 +282,18 @@ function updateOrder(bp, val) {
                         class="w-full text-xs"
                     />
                 </div>
+            </div>
+
+            <!-- 7. Alineación Horizontal Responsiva de la Columna -->
+            <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <ResponsiveAlignmentControl
+                    :target="columnaActual"
+                    field="content_align"
+                    mode="column"
+                    defaultDesktop="none"
+                    label="Alineación Horizontal"
+                    help="Cambia de golpe la alineación de los elementos de esta columna en PC, Tablet o Móvil."
+                />
             </div>
         </div>
     </div>

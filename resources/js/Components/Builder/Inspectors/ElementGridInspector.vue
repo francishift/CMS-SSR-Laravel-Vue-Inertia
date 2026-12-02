@@ -5,7 +5,7 @@
  * proporción de imagen, estilos de botón, fuentes dinámicas CMS, mapeo de campos estándar y personalizados (extra_fields_data)
  * y gestor interactivo mediante Acordeón Plegable con Drag & Drop para tarjetas manuales.
  */
-import { computed, ref } from 'vue';
+import { computed, ref, inject } from 'vue';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
@@ -21,10 +21,19 @@ import IconPicker from '@/Components/Admin/IconPicker.vue';
 import WysiwygEditor from '@/Components/Admin/WysiwygEditor.vue';
 import { OPCIONES_TAMANO_VISUAL, OPCIONES_TAMANO_VISUAL_RESPONSIVE } from '@/Utils/headingScale';
 
-const dispositivoTamanoTitulo = ref('desktop');
+const vistaDispositivoGlobal = inject('vistaDispositivo', null);
+const dispositivoTamanoTituloLocal = ref('desktop');
+const dispositivoTamanoTitulo = computed({
+    get: () => vistaDispositivoGlobal?.value || dispositivoTamanoTituloLocal.value,
+    set: (val) => {
+        dispositivoTamanoTituloLocal.value = val;
+        if (vistaDispositivoGlobal) vistaDispositivoGlobal.value = val;
+    },
+});
 const opcionesTamanoVisualGrid = OPCIONES_TAMANO_VISUAL;
 const opcionesTamanoVisualGridTabletMobile = OPCIONES_TAMANO_VISUAL_RESPONSIVE;
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -363,44 +372,32 @@ const opcionesMapeoIcono = computed(() => {
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Alineación Grid</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content?.grid_align || 'left'"
-                        @update:modelValue="(val) => {
-                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
-                            elementoSeleccionado.content.grid_align = val;
-                        }"
-                        :options="[
-                            { label: 'Izquierda', value: 'left' },
-                            { label: 'Centrado (Centrar tarjetas)', value: 'center' },
-                            { label: 'Derecha', value: 'right' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Separación entre Tarjetas</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content?.gap || 'md'"
-                        @update:modelValue="(val) => {
-                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
-                            elementoSeleccionado.content.gap = val;
-                        }"
-                        :options="[
-                            { label: 'Compacto (16px)', value: 'sm' },
-                            { label: 'Estándar (24px)', value: 'md' },
-                            { label: 'Espacioso (32px)', value: 'lg' },
-                            { label: 'Muy Espacioso (48px)', value: 'xl' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
+            <ResponsiveAlignmentControl
+                :target="elementoSeleccionado.content"
+                field="grid_align"
+                mode="basic"
+                defaultDesktop="left"
+                label="Alineación de Tarjetas (Grid)"
+            />
+
+            <div>
+                <label class="block text-xs font-semibold mb-1">Separación entre Tarjetas</label>
+                <Select
+                    :modelValue="elementoSeleccionado.content?.gap || 'md'"
+                    @update:modelValue="(val) => {
+                        if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
+                        elementoSeleccionado.content.gap = val;
+                    }"
+                    :options="[
+                        { label: 'Compacto (16px)', value: 'sm' },
+                        { label: 'Estándar (24px)', value: 'md' },
+                        { label: 'Espacioso (32px)', value: 'lg' },
+                        { label: 'Muy Espacioso (48px)', value: 'xl' }
+                    ]"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs"
+                />
             </div>
         </div>
 
@@ -411,44 +408,32 @@ const opcionesMapeoIcono = computed(() => {
                 <span>Estilo Visual de Tarjetas</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Alineación Texto Interno</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content?.text_align || 'left'"
-                        @update:modelValue="(val) => {
-                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
-                            elementoSeleccionado.content.text_align = val;
-                        }"
-                        :options="[
-                            { label: 'Izquierda', value: 'left' },
-                            { label: 'Centrado', value: 'center' },
-                            { label: 'Derecha', value: 'right' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Preset de Tarjeta</label>
-                    <Select
-                        :modelValue="elementoSeleccionado.content?.card_style || 'default'"
-                        @update:modelValue="(val) => {
-                            if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
-                            elementoSeleccionado.content.card_style = val;
-                        }"
-                        :options="[
-                            { label: 'Estándar (Tarjeta Limpia con Borde)', value: 'default' },
-                            { label: 'Sombra Elevada en Hover', value: 'shadow' },
-                            { label: 'Plana Transparente (Sin Fondo)', value: 'flat' },
-                            { label: 'Borde Primario Accent (Glow)', value: 'accent' }
-                        ]"
-                        optionLabel="label"
-                        optionValue="value"
-                        class="w-full text-xs"
-                    />
-                </div>
+            <ResponsiveAlignmentControl
+                :target="elementoSeleccionado.content"
+                field="text_align"
+                mode="basic"
+                defaultDesktop="left"
+                label="Alineación Texto Interno"
+            />
+
+            <div>
+                <label class="block text-xs font-semibold mb-1">Preset de Tarjeta</label>
+                <Select
+                    :modelValue="elementoSeleccionado.content?.card_style || 'default'"
+                    @update:modelValue="(val) => {
+                        if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
+                        elementoSeleccionado.content.card_style = val;
+                    }"
+                    :options="[
+                        { label: 'Estándar (Tarjeta Limpia con Borde)', value: 'default' },
+                        { label: 'Sombra Elevada en Hover', value: 'shadow' },
+                        { label: 'Plana Transparente (Sin Fondo)', value: 'flat' },
+                        { label: 'Borde Primario Accent (Glow)', value: 'accent' }
+                    ]"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs"
+                />
             </div>
 
             <!-- Gradientes de Fondo Personalizados para Tarjetas (Modo Claro / Oscuro) -->
