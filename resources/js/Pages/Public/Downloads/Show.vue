@@ -103,16 +103,8 @@ const migasPadre = computed(() => {
 });
 
 // Acción primaria para la barra inferior flotante en móvil al hacer scroll profundo
-const rutaCheckoutInterna = computed(() => getRutaInterna(props.descarga?.checkout_url));
-const usarInertiaCheckout = computed(() =>
-    Boolean(props.descarga?.checkout_url) && esNavegacionInertia(rutaCheckoutInterna.value, '_self')
-);
-
 const tieneAccionMovil = computed(() =>
-    Boolean(
-        (props.descarga.has_file && !props.descarga.is_paid && props.descarga.download_request_url) ||
-        (props.descarga.is_paid && props.descarga.checkout_url)
-    )
+    Boolean(props.descarga.has_file && !props.descarga.is_paid && props.descarga.download_request_url)
 );
 
 const btnPrimarioStyle = {
@@ -408,18 +400,6 @@ onUnmounted(() => {
                         <i class="pi pi-download text-xs" />
                         <span>Descargar</span>
                     </a>
-
-                    <component
-                        v-else-if="descarga.is_paid && descarga.checkout_url"
-                        :is="usarInertiaCheckout ? Link : 'a'"
-                        :href="usarInertiaCheckout ? rutaCheckoutInterna : descarga.checkout_url"
-                        rel="nofollow"
-                        class="no-link-style py-2.5 px-4 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm no-underline"
-                        :style="btnPrimarioStyle"
-                    >
-                        <i class="pi pi-shopping-bag text-xs" />
-                        <span>Comprar</span>
-                    </component>
                 </div>
             </div>
         </div>
