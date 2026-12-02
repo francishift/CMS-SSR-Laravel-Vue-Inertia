@@ -16,8 +16,13 @@
  */
 import ResponsiveImage from '@/Frontend/Components/ResponsiveImage.vue';
 import GalleryLightbox from '@/Frontend/Components/GalleryLightbox.vue';
-import { computed, inject, ref, onMounted, onUnmounted } from 'vue';
+import { computed, inject, ref, watch, onMounted, onUnmounted } from 'vue';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
+import {
+    resolveResponsiveAlignment,
+    getFlexJustifyClasses,
+    getPlainTextAlignmentClasses,
+} from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     content: { type: Object, default: () => ({}) },
@@ -26,6 +31,8 @@ const props = defineProps({
 });
 
 const vistaDispositivo = inject('vistaDispositivo', ref(null));
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
+const isBuilderPreview = inject('isBuilderPreview', false);
 
 // --- Animación: soporte cascada (por cada imagen) y bloque (todo a la vez) ---
 const parentAnimationDelay = inject('parentAnimationDelay', ref(0));
@@ -149,6 +156,45 @@ const filteredItems = computed(() => {
 
 // --- Layout ---
 const layoutMode = computed(() => props.content?.layout || 'grid');
+
+// --- Estado interactivo para modo Escaparate UI (Showcase) ---
+const activeShowcaseIdx = ref(0);
+watch(filteredItems, (list) => {
+    if (!Array.isArray(list) || activeShowcaseIdx.value >= list.length) {
+        activeShowcaseIdx.value = 0;
+    }
+});
+
+const currentShowcaseItem = computed(() => {
+    const list = filteredItems.value;
+    if (!list || !list.length) return null;
+    const idx = Math.max(0, Math.min(activeShowcaseIdx.value, list.length - 1));
+    return list[idx] || list[0];
+});
+
+const showcaseImageStyle = computed(() => {
+    const mh = Number(props.content?.max_height_px || props.content?.max_height || 480);
+    const mw = Number(props.content?.max_width_px || props.content?.max_width || 0);
+    const st = {
+        '--showcase-max-h': `${mh > 0 ? mh : 480}px`,
+    };
+    if (mw > 0) {
+        st['--showcase-max-w'] = `${mw}px`;
+    }
+    return st;
+});
+
+function prevShowcaseSlide() {
+    const total = filteredItems.value.length;
+    if (total <= 1) return;
+    activeShowcaseIdx.value = (activeShowcaseIdx.value - 1 + total) % total;
+}
+
+function nextShowcaseSlide() {
+    const total = filteredItems.value.length;
+    if (total <= 1) return;
+    activeShowcaseIdx.value = (activeShowcaseIdx.value + 1) % total;
+}
 
 // --- Márgenes ---
 const marginTopClass = computed(() => {
@@ -439,8 +485,21 @@ const imgDimensionsClass = computed(() => {
     return centerColumns.value ? 'w-full h-full mx-auto block' : 'w-full h-full';
 });
 
-// --- Alineación y Distribución del Grid ---
-const centerColumns = computed(() => Boolean(props.content?.center_columns));
+// --- Alineación y Distribución Responsiva del Grid ---
+const resolvedGalleryAlign = computed(() => {
+    return resolveResponsiveAlignment({
+        desktop: props.content?.align || (props.content?.center_columns ? 'center' : ''),
+        tablet: props.content?.align_tablet,
+        mobile: props.content?.align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+});
+
+const centerColumns = computed(() => {
+    const r = resolvedGalleryAlign.value;
+    return r.desktop !== 'left' || r.tablet !== 'left' || r.mobile !== 'left';
+});
 const centerRows = computed(() => Boolean(props.content?.center_rows));
 const showDividers = computed(() => Boolean(props.content?.show_dividers));
 
@@ -476,10 +535,18 @@ const centeredGridContainerStyle = computed(() => {
     };
 });
 
+const galleryJustifyClass = computed(() => {
+    return getFlexJustifyClasses(resolvedGalleryAlign.value, vistaDispositivo.value, 'left');
+});
+
+const galleryTextAlignClass = computed(() => {
+    return getPlainTextAlignmentClasses(resolvedGalleryAlign.value, vistaDispositivo.value);
+});
+
 const gridAlignmentClass = computed(() => {
     const classes = [];
     if (centerColumns.value) {
-        classes.push('justify-center');
+        classes.push(galleryJustifyClass.value);
     }
     if (centerRows.value) {
         classes.push('items-center');
@@ -488,14 +555,14 @@ const gridAlignmentClass = computed(() => {
 });
 
 const figureAlignmentClass = computed(() => {
-    const classes = [];
+    const classes = [galleryTextAlignClass.value];
     if (centerColumns.value) {
-        classes.push('text-center flex flex-col items-center justify-center justify-self-center mx-auto');
+        classes.push('flex flex-col items-center justify-center justify-self-center mx-auto');
     }
     if (centerRows.value) {
         classes.push('self-center');
     }
-    return classes.join(' ');
+    return classes.filter(Boolean).join(' ');
 });
 
 const dividerItemClass = computed(() => {
@@ -644,7 +711,7 @@ function normalizeVideoSrc(src) {
 
 <template>
     <div
-        v-if="items.length"
+        v-if="items.length || isBuilderPreview"
         :id="customId"
         :class="['w-full', marginTopClass, marginBottomClass, customClasses]"
         :style="blockAnimStyle"
@@ -652,10 +719,11 @@ function normalizeVideoSrc(src) {
     >
         <component :is="'style'" v-if="customCss" v-html="customCss" />
 
+        <template v-if="items.length">
         <!-- Barra de Filtro por Tags -->
         <nav
             v-if="props.content?.filter_tags && uniqueTags.length > 0"
-            class="flex flex-wrap items-center gap-2 mb-6"
+            :class="['flex flex-wrap items-center gap-2 mb-6', galleryJustifyClass]"
             role="navigation"
             aria-label="Filtrar galería por etiquetas"
         >
@@ -687,12 +755,142 @@ function normalizeVideoSrc(src) {
             </button>
         </nav>
 
+        <!-- Layout SHOWCASE (Escaparate UI / Capturas de Software con Zoom y Miniaturas) -->
+        <div
+            v-if="layoutMode === 'showcase' && currentShowcaseItem"
+            class="w-full space-y-3"
+            role="group"
+            aria-label="Escaparate de capturas del recurso"
+        >
+            <figure class="m-0 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-gradient-to-b from-zinc-50 via-zinc-100/70 to-zinc-100 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 overflow-hidden shadow-xs">
+                <!-- Escenario principal con cuadrícula sutil de fondo -->
+                <div
+                    class="group/showcase relative flex items-center justify-center p-4 sm:p-7 min-h-[220px] select-none"
+                    :class="[lightboxEnabled ? 'cursor-zoom-in' : '']"
+                    style="background-image: radial-gradient(rgba(113, 113, 122, 0.16) 1px, transparent 1px); background-size: 18px 18px;"
+                    @click="openLightbox(activeShowcaseIdx)"
+                >
+                    <ResponsiveImage
+                        v-if="!isVideoItem(currentShowcaseItem)"
+                        :key="currentShowcaseItem.src"
+                        :src="currentShowcaseItem.src"
+                        :alt="currentShowcaseItem.alt || currentShowcaseItem.caption || currentShowcaseItem.title || 'Captura del recurso'"
+                        :width="960"
+                        fit="contain"
+                        :quality="90"
+                        :widths="[480, 768, 1024]"
+                        sizes="(max-width: 768px) 95vw, 800px"
+                        :imgClass="[
+                            'gallery-showcase-img mx-auto block rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-300 group-hover/showcase:scale-[1.01]',
+                            getItemFilterClass(currentShowcaseItem),
+                        ]"
+                        containerClass="gallery-showcase-media w-full flex items-center justify-center !overflow-visible"
+                        :style="showcaseImageStyle"
+                    />
+
+                    <video
+                        v-else
+                        :key="currentShowcaseItem.src"
+                        :src="normalizeVideoSrc(currentShowcaseItem.src)"
+                        :poster="currentShowcaseItem.poster || undefined"
+                        controls
+                        playsinline
+                        preload="metadata"
+                        class="gallery-showcase-img mx-auto block rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10"
+                        :style="showcaseImageStyle"
+                        @click.stop
+                    />
+
+                    <!-- Flechas de navegación rápida cuando hay múltiples capturas -->
+                    <template v-if="filteredItems.length > 1">
+                        <button
+                            type="button"
+                            aria-label="Captura anterior"
+                            class="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 shadow-md hover:scale-105 transition-all flex items-center justify-center cursor-pointer"
+                            @click.stop="prevShowcaseSlide"
+                        >
+                            <i class="pi pi-chevron-left text-xs" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Captura siguiente"
+                            class="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 shadow-md hover:scale-105 transition-all flex items-center justify-center cursor-pointer"
+                            @click.stop="nextShowcaseSlide"
+                        >
+                            <i class="pi pi-chevron-right text-xs" />
+                        </button>
+                    </template>
+
+                    <!-- Píldora táctil para ampliar a resolución completa (visible en móvil y escritorio) -->
+                    <button
+                        v-if="lightboxEnabled && !isVideoItem(currentShowcaseItem)"
+                        type="button"
+                        class="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900/80 dark:bg-zinc-950/85 hover:bg-zinc-900 text-white text-[11px] font-semibold backdrop-blur-md shadow-md transition-all cursor-pointer border border-white/15"
+                        @click.stop="openLightbox(activeShowcaseIdx)"
+                    >
+                        <i class="pi pi-search-plus text-[11px]" />
+                        <span>Ampliar captura</span>
+                    </button>
+                </div>
+
+                <!-- Barra inferior con pie descriptivo y contador -->
+                <figcaption
+                    v-if="(showCaption && (currentShowcaseItem.caption || currentShowcaseItem.title)) || filteredItems.length > 1"
+                    class="px-4 py-2.5 bg-white/90 dark:bg-zinc-900/90 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs"
+                >
+                    <div class="min-w-0 truncate text-zinc-600 dark:text-zinc-300 font-medium">
+                        <template v-if="showCaption && (currentShowcaseItem.caption || currentShowcaseItem.title)">
+                            {{ currentShowcaseItem.caption || currentShowcaseItem.title }}
+                        </template>
+                        <span v-else class="text-zinc-400">Vista previa de interfaz</span>
+                    </div>
+                    <span v-if="filteredItems.length > 1" class="font-mono text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">
+                        {{ activeShowcaseIdx + 1 }} / {{ filteredItems.length }}
+                    </span>
+                </figcaption>
+            </figure>
+
+            <!-- Tira de miniaturas seleccionables (solo cuando hay 2 o más capturas) -->
+            <div
+                v-if="filteredItems.length > 1"
+                class="flex items-center gap-2.5 overflow-x-auto pb-1"
+                role="tablist"
+                aria-label="Seleccionar captura"
+            >
+                <button
+                    v-for="(thumb, tIdx) in filteredItems"
+                    :key="thumb.id || thumb.src || tIdx"
+                    type="button"
+                    role="tab"
+                    :aria-selected="tIdx === activeShowcaseIdx"
+                    :class="[
+                        'relative w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer bg-zinc-100 dark:bg-zinc-900 p-1',
+                        tIdx === activeShowcaseIdx
+                            ? 'border-[var(--primary-color,#10b981)] shadow-sm opacity-100'
+                            : 'border-zinc-200 dark:border-zinc-800 opacity-65 hover:opacity-100',
+                    ]"
+                    @click="activeShowcaseIdx = tIdx"
+                >
+                    <img
+                        v-if="!isVideoItem(thumb)"
+                        :src="thumb.src"
+                        :alt="thumb.alt || `Miniatura ${tIdx + 1}`"
+                        loading="lazy"
+                        class="w-full h-full object-contain rounded-lg"
+                    />
+                    <div v-else class="w-full h-full flex items-center justify-center text-zinc-500">
+                        <i class="pi pi-video text-sm" />
+                    </div>
+                </button>
+            </div>
+        </div>
+
         <!-- Layout GRID -->
         <div
-            v-if="layoutMode === 'grid'"
+            v-else-if="layoutMode === 'grid'"
             :class="[
                 centerColumns
-                    ? 'gallery-centered-grid flex flex-wrap justify-center w-full'
+                    ? 'gallery-centered-grid flex flex-wrap w-full'
                     : ['grid w-full', gridColumnsClass],
                 gapClass,
                 gridAlignmentClass
@@ -807,7 +1005,7 @@ function normalizeVideoSrc(src) {
                 <!-- Caption debajo de la imagen/vídeo -->
                 <figcaption
                     v-if="showCaption && captionPosition === 'below' && (item.title || item.caption)"
-                    :class="['mt-2 px-0.5 w-full', centerColumns ? 'text-center' : '']"
+                    :class="['mt-2 px-0.5 w-full', galleryTextAlignClass]"
                 >
                     <p v-if="item.title" class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">{{ item.title }}</p>
                     <p v-if="item.caption" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">{{ item.caption }}</p>
@@ -1176,19 +1374,36 @@ function normalizeVideoSrc(src) {
             :galleryContent="content"
             @close="closeLightbox"
         />
+        </template>
 
-        <!-- Estado Vacío en el Builder -->
-        <div v-if="!items.length" class="py-12 px-4 text-center bg-zinc-50 dark:bg-zinc-900/40 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 space-y-2">
-            <i class="pi pi-images text-2xl text-zinc-400 mb-1" />
-            <h4 class="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">Galería sin imágenes</h4>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
-                Añade imágenes o vídeos desde la pestaña de opciones del elemento para crear tu galería.
+        <!-- Estado Vacío visible únicamente dentro del lienzo del Page Builder -->
+        <div v-else-if="isBuilderPreview" class="py-8 px-4 text-center bg-zinc-50/80 dark:bg-zinc-900/40 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 space-y-1.5">
+            <i class="pi pi-images text-xl text-emerald-500/80 mb-0.5" />
+            <h4 class="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">
+                {{ props.content?.dynamic_binding?.source === 'current_download' ? 'Escaparate de Capturas de la Descarga' : 'Galería sin imágenes' }}
+            </h4>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
+                <template v-if="props.content?.dynamic_binding?.source === 'current_download'">
+                    La descarga de muestra actual aún no tiene capturas asignadas. En la web pública este bloque se oculta automáticamente si no hay capturas.
+                </template>
+                <template v-else>
+                    Añade imágenes o vídeos desde el panel lateral del elemento para mostrar la galería.
+                </template>
             </p>
         </div>
     </div>
 </template>
 
 <style scoped>
+.gallery-showcase-media :deep(.gallery-showcase-img),
+.gallery-showcase-img {
+    width: auto;
+    height: auto;
+    max-width: var(--showcase-max-w, 100%);
+    max-height: var(--showcase-max-h, 480px);
+    object-fit: contain;
+}
+
 .gallery-centered-grid {
     --cols: var(--cols-mob, 1);
     --gap: var(--gap-mob, 16px);

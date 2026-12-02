@@ -10,6 +10,11 @@ import { Link } from '@inertiajs/vue3';
 import { computed, inject, ref } from 'vue';
 import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
 import { getHeadingClasses, getHeadingStyle } from '@/Utils/headingScale';
+import {
+    resolveResponsiveAlignment,
+    getFlexColAlignmentClasses,
+    getAutoMarginAlignmentClasses,
+} from '@/Utils/alignmentUtils';
 
 const props = defineProps({
     item: { type: Object, required: true },
@@ -68,15 +73,27 @@ const cardClasses = computed(() => {
     return [base, surface, layoutDir, props.extraCardClass];
 });
 
-// Alineación interna de textos
+// Alineación interna de textos (con soporte responsivo PC / Tablet / Móvil y herencia de columna)
+const columnHorizontalAlign = inject('columnHorizontalAlign', ref(null));
+
+const resolvedCardAlign = computed(() => {
+    return resolveResponsiveAlignment({
+        desktop: cfg.value.card_text_align,
+        tablet: cfg.value.card_text_align_tablet,
+        mobile: cfg.value.card_text_align_mobile,
+        columnAlign: columnHorizontalAlign.value,
+        fallback: 'left',
+    });
+});
+
 const alignClasses = computed(() => {
     if (esModoLista.value) return 'text-left items-start';
-    const align = cfg.value.card_text_align || 'left';
-    return {
-        center: 'text-center items-center',
-        right: 'text-right items-end',
-        left: 'text-left items-start',
-    }[align] || 'text-left items-start';
+    return getFlexColAlignmentClasses(resolvedCardAlign.value, vistaDispositivo.value, 'left');
+});
+
+const footerActionsMarginClass = computed(() => {
+    if (esModoLista.value || mostrarMeta.value) return 'ml-auto';
+    return getAutoMarginAlignmentClasses(resolvedCardAlign.value, vistaDispositivo.value, 'left');
 });
 
 // Etiqueta semántica y escala visual del título (con soporte responsivo PC / Tablet / Móvil en el Builder)
@@ -349,7 +366,7 @@ const badgeAccentStyle = {
                     v-if="mostrarBoton || item.demo_url"
                     :class="[
                         'relative z-20 flex flex-wrap items-center gap-2',
-                        (!esModoLista && cfg.card_text_align === 'center' && !mostrarMeta) ? 'mx-auto' : 'ml-auto',
+                        footerActionsMarginClass,
                     ]"
                 >
                     <a
@@ -359,7 +376,7 @@ const badgeAccentStyle = {
                         rel="noopener noreferrer"
                         data-builder-nav-direct="true"
                         :class="[
-                            'no-link-style inline-flex items-center gap-1.5 rounded-xl font-semibold border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline',
+                            'no-link-style inline-flex items-center gap-1.5 rounded-xl font-bold bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 shadow-2xs transition-colors no-underline',
                             btnPaddingClass,
                         ]"
                         :title="`Ver demo en vivo de ${item.title}`"

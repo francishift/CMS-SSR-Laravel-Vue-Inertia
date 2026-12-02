@@ -451,13 +451,22 @@ class AdminDownloadBuilderController extends Controller
 
         $dlSettings = $esPortadaCatalogo ? DownloadSetting::cached() : null;
 
-        foreach ($layout['sections'] as &$section) {
-            foreach ($section['rows'] ?? [] as &$row) {
+        foreach ($layout['sections'] as $sIdx => $section) {
+            if (empty($section['rows']) || !is_array($section['rows'])) {
+                continue;
+            }
+            foreach ($section['rows'] as $rIdx => $row) {
                 if (($row['layout'] ?? '') === '1/1') {
-                    $row['layout'] = '1';
+                    $layout['sections'][$sIdx]['rows'][$rIdx]['layout'] = '1';
                 }
-                foreach ($row['columns'] ?? [] as &$col) {
-                    foreach ($col['elements'] ?? [] as &$elem) {
+                if (empty($row['columns']) || !is_array($row['columns'])) {
+                    continue;
+                }
+                foreach ($row['columns'] as $cIdx => $col) {
+                    if (empty($col['elements']) || !is_array($col['elements'])) {
+                        continue;
+                    }
+                    foreach ($col['elements'] as $eIdx => $elem) {
                         if (($elem['type'] ?? '') === 'grid') {
                             $elem['type'] = 'grid_articles';
                         }
@@ -474,21 +483,19 @@ class AdminDownloadBuilderController extends Controller
                             }
                         }
                         unset($elem['resolved_data']);
+                        $layout['sections'][$sIdx]['rows'][$rIdx]['columns'][$cIdx]['elements'][$eIdx] = $elem;
                     }
-                    unset($elem);
                 }
-                unset($col);
             }
-            unset($row);
         }
-        unset($section);
 
         return $layout;
     }
 
     /**
-     * Plantilla inicial editable para la columna principal (8/12) de la Ficha Individual de Descarga,
-     * utilizando variables dinámicas `{download.*}` idénticas en filosofía a `{article.*}`.
+     * Plantilla inicial editable para la columna principal (8/12) y pie (12/12) de la Ficha Individual de Descarga,
+     * diseñada con jerarquía de producto de software: Cabecera con Emblema SVG, Resumen Destacado,
+     * Escaparate Interactivo de Capturas con Lightbox, Documentación Estructurada y Changelog Desplegable.
      *
      * @return array<string, mixed>
      */
@@ -513,14 +520,35 @@ class AdminDownloadBuilderController extends Controller
                     ],
                     'rows' => [
                         [
-                            'id'      => 'row_dl_item_header',
-                            'layout'  => '1',
-                            'gap'     => 'sm',
-                            'align'   => 'start',
+                            'id'      => 'row_dl_item_hero',
+                            'layout'  => '1/2+1/2',
+                            'gap'     => 'md',
+                            'align'   => 'center',
                             'columns' => [
                                 [
-                                    'id'       => 'col_dl_item_header',
-                                    'width'    => ['xs' => '1/1', 'sm' => 'inherit', 'md' => 'inherit', 'lg' => '1/1', 'xl' => 'inherit'],
+                                    'id'       => 'col_dl_item_emblem',
+                                    'width'    => ['xs' => 'auto', 'sm' => 'auto', 'md' => 'inherit', 'lg' => 'auto', 'xl' => 'inherit'],
+                                    'order'    => ['xs' => 'none', 'sm' => 'none', 'md' => 'none', 'lg' => 'none', 'xl' => 'none'],
+                                    'elements' => [
+                                        [
+                                            'id'          => 'el_dl_item_emblem',
+                                            'type'        => 'image',
+                                            'name'        => 'Emblema / Icono SVG del Plugin',
+                                            'admin_label' => 'Emblema / Icono SVG del Plugin',
+                                            'content'     => [
+                                                'src'            => '{download.featured_image}',
+                                                'alt'            => '{download.title}',
+                                                'align'          => 'left',
+                                                'max_width_px'   => 76,
+                                                'color_filter'   => 'dark_white',
+                                                'custom_classes' => 'hidden sm:flex w-20 h-20 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-3.5 items-center justify-center shadow-2xs [&_img]:w-12 [&_img]:h-12 [&_img]:object-contain',
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                                [
+                                    'id'       => 'col_dl_item_title_wrap',
+                                    'width'    => ['xs' => '1/1', 'sm' => 'expand', 'md' => 'inherit', 'lg' => 'expand', 'xl' => 'inherit'],
                                     'order'    => ['xs' => 'none', 'sm' => 'none', 'md' => 'none', 'lg' => 'none', 'xl' => 'none'],
                                     'elements' => [
                                         [
@@ -552,57 +580,96 @@ class AdminDownloadBuilderController extends Controller
                                                 'tag'               => 'h1',
                                                 'size'              => 'h1',
                                                 'align'             => 'left',
-                                                'decoration'        => 'divider',
-                                                'margin_bottom'     => 'sm',
+                                                'decoration'        => 'none',
+                                                'margin_bottom'     => 'none',
                                             ],
                                         ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        [
+                            'id'      => 'row_dl_item_header',
+                            'layout'  => '1',
+                            'gap'     => 'sm',
+                            'align'   => 'start',
+                            'columns' => [
+                                [
+                                    'id'       => 'col_dl_item_header',
+                                    'width'    => ['xs' => '1/1', 'sm' => 'inherit', 'md' => 'inherit', 'lg' => '1/1', 'xl' => 'inherit'],
+                                    'order'    => ['xs' => 'none', 'sm' => 'none', 'md' => 'none', 'lg' => 'none', 'xl' => 'none'],
+                                    'elements' => [
                                         [
                                             'id'          => 'el_dl_item_lead',
                                             'type'        => 'text',
-                                            'name'        => 'Resumen de Entrada (Lead)',
-                                            'admin_label' => 'Resumen de Entrada (Lead)',
+                                            'name'        => 'Resumen Ejecutivo (Lead)',
+                                            'admin_label' => 'Resumen Ejecutivo (Lead)',
                                             'content'     => [
-                                                'html'          => '<p>{download.short_description}</p>',
-                                                'style_preset'  => 'lead',
-                                                'margin_top'    => 'sm',
-                                                'margin_bottom' => 'md',
+                                                'html'           => '<p>{download.short_description}</p>',
+                                                'style_preset'   => 'lead',
+                                                'margin_top'     => 'sm',
+                                                'margin_bottom'  => 'md',
+                                                'custom_classes' => 'rounded-2xl bg-zinc-50/90 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800/80 px-5 py-4 [&_p]:!m-0',
                                             ],
                                         ],
                                         [
-                                            'id'          => 'el_dl_item_img',
-                                            'type'        => 'image',
-                                            'name'        => 'Ilustración / Icono SVG',
-                                            'admin_label' => 'Ilustración / Icono SVG',
+                                            'id'          => 'el_dl_item_showcase',
+                                            'type'        => 'gallery',
+                                            'name'        => 'Escaparate de Capturas e Interfaz',
+                                            'admin_label' => 'Escaparate de Capturas e Interfaz',
                                             'content'     => [
-                                                'src'            => '{download.featured_image}',
-                                                'alt'            => '{download.title}',
-                                                'align'          => 'center',
-                                                'max_width_px'   => 128,
-                                                'color_filter'   => 'none',
-                                                'custom_classes' => 'w-full py-8 px-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 flex justify-center [&_img]:w-28 [&_img]:h-28 [&_img]:object-contain [&_img]:dark:invert [&_img]:dark:opacity-90',
+                                                'mode'            => 'dynamic',
+                                                'layout'          => 'showcase',
+                                                'max_height_px'   => 500,
+                                                'image_fit'       => 'contain',
+                                                'image_ratio'     => 'auto',
+                                                'rounded'         => 'xl',
+                                                'lightbox'        => true,
+                                                'show_caption'    => true,
+                                                'caption_position'=> 'below',
+                                                'margin_top'      => 'none',
+                                                'margin_bottom'   => 'md',
+                                                'dynamic_binding' => [
+                                                    'source' => 'current_download',
+                                                ],
                                             ],
                                         ],
                                         [
                                             'id'          => 'el_dl_item_body',
                                             'type'        => 'text',
-                                            'name'        => 'Descripción Detallada e Instrucciones',
-                                            'admin_label' => 'Descripción Detallada e Instrucciones',
+                                            'name'        => 'Descripción Detallada e Instalación',
+                                            'admin_label' => 'Descripción Detallada e Instalación',
                                             'content'     => [
-                                                'html'          => '<div>{download.body}</div>',
-                                                'margin_top'    => 'md',
-                                                'margin_bottom' => 'md',
+                                                'html'           => '<div>{download.body}</div>',
+                                                'margin_top'     => 'sm',
+                                                'margin_bottom'  => 'md',
+                                                'custom_classes' => 'dl-product-prose',
                                             ],
                                         ],
                                         [
                                             'id'          => 'el_dl_item_changelog',
-                                            'type'        => 'text',
-                                            'name'        => 'Historial de Cambios (Changelog)',
-                                            'admin_label' => 'Historial de Cambios (Changelog)',
+                                            'type'        => 'accordion',
+                                            'name'        => 'Historial de Versiones (Changelog)',
+                                            'admin_label' => 'Historial de Versiones (Changelog)',
                                             'content'     => [
-                                                'html'           => '<h3>Historial de cambios</h3><p class="font-mono text-xs">{download.changelog}</p>',
-                                                'margin_top'     => 'md',
-                                                'margin_bottom'  => 'none',
-                                                'custom_classes' => 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60 p-6',
+                                                'style_preset'    => 'boxed',
+                                                'allow_multiple'  => true,
+                                                'first_open'      => false,
+                                                'hide_empty_items'=> true,
+                                                'title_tag'       => 'h2',
+                                                'title_size'      => 'h5',
+                                                'indicator_icon'  => 'chevron',
+                                                'content_padding' => 'md',
+                                                'margin_top'      => 'md',
+                                                'margin_bottom'   => 'none',
+                                                'items'           => [
+                                                    [
+                                                        'icon'     => 'pi pi-history',
+                                                        'subtitle' => 'Notas de lanzamiento',
+                                                        'title'    => 'Historial de cambios y versiones (v{download.version})',
+                                                        'content'  => '{download.changelog}',
+                                                    ],
+                                                ],
                                             ],
                                         ],
                                     ],
@@ -616,7 +683,7 @@ class AdminDownloadBuilderController extends Controller
                     'name'        => 'Otros Recursos Relacionados',
                     'admin_label' => 'Otros Recursos Relacionados',
                     'settings'    => [
-                        'container'      => 'boxed',
+                        'container'      => 'expand',
                         'padding'        => 'md',
                         'padding_top'    => 'md',
                         'padding_bottom' => 'lg',
@@ -663,13 +730,14 @@ class AdminDownloadBuilderController extends Controller
                                             'name'        => 'Enlace Ver Catálogo',
                                             'admin_label' => 'Enlace Ver Catálogo',
                                             'content'     => [
-                                                'label'         => 'Ver todo el catálogo',
-                                                'url'           => '{download.catalog_url}',
-                                                'variant'       => 'link',
-                                                'size'          => 'md',
-                                                'icon'          => 'pi pi-arrow-right',
-                                                'icon_position' => 'right',
-                                                'align'         => 'right',
+                                                'label'          => 'Ver todo el catálogo',
+                                                'url'            => '{download.catalog_url}',
+                                                'variant'        => 'link',
+                                                'size'           => 'md',
+                                                'icon'           => 'pi pi-arrow-right',
+                                                'icon_position'  => 'right',
+                                                'align'          => 'right',
+                                                'custom_classes' => 'hidden sm:inline-flex',
                                             ],
                                         ],
                                     ],
@@ -695,8 +763,8 @@ class AdminDownloadBuilderController extends Controller
                                             'content'     => [
                                                 'mode'               => 'dynamic',
                                                 'download_card_mode' => 'download_card',
-                                                'columns'            => 3,
-                                                'columns_desktop'    => 3,
+                                                'columns'            => 4,
+                                                'columns_desktop'    => 4,
                                                 'columns_tablet'     => '2',
                                                 'columns_mobile'     => '1',
                                                 'gap'                => 'md',
@@ -705,7 +773,7 @@ class AdminDownloadBuilderController extends Controller
                                                 'dynamic_binding'    => [
                                                     'source'   => 'downloads',
                                                     'order_by' => 'order_asc',
-                                                    'limit'    => 3,
+                                                    'limit'    => 4,
                                                 ],
                                             ],
                                         ],

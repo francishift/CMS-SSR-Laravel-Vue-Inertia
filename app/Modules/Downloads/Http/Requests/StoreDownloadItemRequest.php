@@ -21,6 +21,14 @@ class StoreDownloadItemRequest extends FormRequest
         return $user !== null && method_exists($user, 'hasRole') && $user->hasRole($adminRole);
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Garantizar vaciado explícito de capturas cuando se envía multipart/form-data sin ítems
+        if ($this->boolean('screenshots_present') && !$this->has('screenshots')) {
+            $this->merge(['screenshots' => []]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -36,6 +44,11 @@ class StoreDownloadItemRequest extends FormRequest
             'short_description'      => ['nullable', 'string', 'max:500'],
             'body'                   => ['nullable', 'string'],
             'featured_image'         => ['nullable', 'string', 'max:2048'],
+            'screenshots'            => ['nullable', 'array', 'max:12'],
+            'screenshots.*.src'      => ['nullable', 'string', 'max:2048'],
+            'screenshots.*.alt'      => ['nullable', 'string', 'max:255'],
+            'screenshots.*.title'    => ['nullable', 'string', 'max:200'],
+            'screenshots.*.caption'  => ['nullable', 'string', 'max:300'],
             'icon'                   => ['nullable', 'string', 'max:100'],
             'version'                => ['nullable', 'string', 'max:50'],
             'compatibility'          => ['nullable', 'string', 'max:200'],

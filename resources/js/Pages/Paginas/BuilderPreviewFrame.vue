@@ -34,7 +34,10 @@ const props = defineProps({
     categorias: { type: Array, default: () => [] },
 });
 
+const vistaDispositivoActiva = ref('desktop');
+
 provide('isBuilderPreview', true);
+provide('vistaDispositivo', vistaDispositivoActiva);
 provide('tipoPlantilla', computed(() => props.tipoPlantilla || ''));
 provide('esPlantilla', computed(() => Boolean(props.tipoPlantilla || props.esPlantilla)));
 
@@ -138,11 +141,13 @@ function resolveDynamicTokensClient(layoutRaw) {
     if (dl) {
         const catTitle = props.catalogoDescargas?.page_title || 'Descargas';
         const catUrl = props.catalogoDescargas?.public_url || '/descargas';
-        const dlChangelogHtml = dl.changelog
-            ? String(dl.changelog).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
-            : '';
-        const escCatTitle = String(catTitle).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const dlChangelogHtml = dl.changelog_html
+            ? dl.changelog_html
+            : (dl.changelog ? escHtml(dl.changelog).replace(/\n/g, '<br>') : '');
+        const escCatTitle = escHtml(catTitle);
         const dlBreadcrumbHtml = `<nav aria-label="Breadcrumb" class="text-sm text-zinc-500 dark:text-zinc-400"><a href="/" class="hover:text-[var(--primary-color,#10b981)] transition-colors no-underline text-inherit">Inicio</a><span class="mx-2 opacity-60">/</span><a href="${catUrl}" class="hover:text-[var(--primary-color,#10b981)] transition-colors no-underline text-inherit font-medium">${escCatTitle}</a></nav>`;
+        const firstShot = Array.isArray(dl.screenshots) && dl.screenshots.length ? (dl.screenshots[0]?.src || '') : '';
 
         Object.assign(diccionarioNormalizado, {
             '{download.title}': dl.title || '',
@@ -153,10 +158,12 @@ function resolveDynamicTokensClient(layoutRaw) {
             '{download.content}': dl.body || '',
             '{download.featured_image}': dl.featured_image || '',
             '{download.image}': dl.featured_image || '',
+            '{download.screenshot}': firstShot,
             '{download.icon}': dl.icon || 'pi pi-box',
             '{download.version}': dl.version || '',
             '{download.compatibility}': dl.compatibility || '',
             '{download.changelog}': dlChangelogHtml,
+            '{download.changelog_html}': dlChangelogHtml,
             '{download.price}': dl.formatted_price || 'Gratis',
             '{download.file_size}': dl.formatted_file_size || '',
             '{download.license}': dl.license_type || '',
@@ -386,7 +393,9 @@ function resolveDynamicTokensClient(layoutRaw) {
                 if (elem.type === 'gallery' && elem.content?.mode === 'dynamic') {
                     const source = elem.content?.dynamic_binding?.source || 'current_article';
 
-                    if (source === 'current_article' && art) {
+                    if (source === 'current_download') {
+                        elem.resolved_data = Array.isArray(dl?.screenshots) ? dl.screenshots : [];
+                    } else if (source === 'current_article' && art) {
                         const selectedFields = elem.content?.dynamic_binding?.selected_image_fields || [];
                         const extraData = art.extra_fields_data || {};
                         const galleryItems = [];
@@ -532,7 +541,16 @@ const handleParentMessage = (event) => {
     if (!event.data || typeof event.data !== 'object') return;
 
     switch (event.data.type) {
+        case 'CMS_BUILDER_SET_DEVICE':
+            if (event.data.device) {
+                vistaDispositivoActiva.value = event.data.device;
+            }
+            break;
+
         case 'CMS_BUILDER_UPDATE_LAYOUT':
+            if (event.data.device) {
+                vistaDispositivoActiva.value = event.data.device;
+            }
             let sampleChanged = false;
             if (event.data.categoriaMuestra) {
                 activeCategoriaMuestra.value = event.data.categoriaMuestra;
@@ -742,11 +760,11 @@ onUnmounted(() => {
     <div class="builder-preview-frame-wrapper min-h-screen">
         <!-- Vista realista de 2 columnas + Ruta del sitio + Secciones inferiores para la Plantilla de Ficha Individual de Descarga -->
         <template v-if="tipoPlantilla === 'single_download'">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-12">
                 <nav
                     v-if="catalogoDescargas?.show_breadcrumb !== false"
                     aria-label="Breadcrumb"
-                    class="mb-6 text-sm text-zinc-500 dark:text-zinc-400"
+                    class="mb-4 sm:mb-6 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400"
                 >
                     <a href="/" data-builder-nav-direct="true" class="hover:text-[var(--primary-color,#10b981)] transition-colors no-underline text-inherit">
                         Inicio
@@ -761,7 +779,7 @@ onUnmounted(() => {
                     </a>
                 </nav>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
                     <div class="lg:col-span-8 min-w-0">
                         <PageBuilderRenderer
                             :layout="{ ...currentLayout, sections: (currentLayout?.sections || []).slice(0, 1) }"

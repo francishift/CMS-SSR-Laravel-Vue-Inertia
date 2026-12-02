@@ -668,6 +668,84 @@ class DownloadsModuleFeatureTest extends TestCase
         $this->get('/descargas/pagina/3')->assertNotFound();
     }
 
+    #[Test]
+    public function gestiona_capturas_de_interfaz_resuelve_escaparate_builder_y_enriquece_schema_screenshot(): void
+    {
+        $zipFile = $this->crearUploadedZip('fv-marquee.zip');
+
+        $this->actingAs($this->admin)->post(route('downloads.admin.store'), [
+            'title'               => 'FV Logo Marquee',
+            'subtitle'            => 'Marquesina Infinita de Logos',
+            'short_description'   => 'Carrusel continuo por GPU',
+            'featured_image'      => '/storage/media/fv-logo-marquee.svg',
+            'screenshots_present' => 1,
+            'screenshots'         => [
+                [
+                    'src'     => '/storage/media/fv-logo-marquee-ajustes.png',
+                    'caption' => '<b>Panel de ajustes en YOOtheme Pro</b>',
+                ],
+                [
+                    'src'     => 'javascript:alert(1)',
+                    'caption' => 'Inyección bloqueada',
+                ],
+            ],
+            'version'             => '1.2.0',
+            'compatibility'       => 'Joomla 5/6 · YOOtheme Pro 5',
+            'changelog'           => "v1.2.0 (2026-11-30)\n- Modo monocromo y opacidad.",
+            'access_type'         => 'paid',
+            'price_cents'         => 2000,
+            'currency'            => 'EUR',
+            'status'              => 'published',
+            'package_file'        => $zipFile,
+        ])->assertRedirect(route('downloads.admin.index'));
+
+        $item = DownloadItem::firstOrFail();
+        $this->assertCount(1, $item->normalizedScreenshots());
+        $this->assertSame('Panel de ajustes en YOOtheme Pro', $item->normalizedScreenshots()[0]['caption']);
+
+        // Activar catálogo público y guardar la plantilla inicial renovada de Maquetar Ficha Ítem
+        $defaultItemLayout = app(\App\Modules\Downloads\Http\Controllers\AdminDownloadBuilderController::class)->generarLayoutInicialItem();
+
+        $this->actingAs($this->admin)->put(route('downloads.admin.settings.update'), [
+            'page_title'        => 'Plugins YOOtheme',
+            'slug'              => 'descargas',
+            'public_visibility' => 'public',
+            'per_page'          => 12,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->put(route('downloads.admin.item-builder.update'), [
+            'layout_json' => $defaultItemLayout,
+        ])->assertSessionHasNoErrors();
+
+        auth()->guard('web')->logout();
+
+        $this->get("/descargas/{$item->slug}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Downloads/Show')
+                ->has('descarga.screenshots', 1)
+                ->where('descarga.screenshots.0.src', '/storage/media/fv-logo-marquee-ajustes.png')
+                ->where('catalogo.item_layout_json.sections.0.rows.1.columns.0.elements.1.type', 'gallery')
+                ->where('catalogo.item_layout_json.sections.0.rows.1.columns.0.elements.1.content.layout', 'showcase')
+                ->has('catalogo.item_layout_json.sections.0.rows.1.columns.0.elements.1.resolved_data', 1)
+            );
+
+        $jsonLd = app(SeoService::class)->renderSchemaJsonLd();
+        $this->assertStringContainsString('"screenshot":["' . url('/storage/media/fv-logo-marquee-ajustes.png') . '"]', str_replace('\/', '/', $jsonLd));
+
+        // Comprobar vaciado explícito de capturas mediante multipart/form-data (screenshots_present = 1 sin screenshots)
+        $this->actingAs($this->admin)->put(route('downloads.admin.update', $item->id), [
+            'title'               => $item->title,
+            'access_type'         => 'paid',
+            'price_cents'         => 2000,
+            'currency'            => 'EUR',
+            'status'              => 'published',
+            'screenshots_present' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEmpty($item->fresh()->normalizedScreenshots());
+    }
+
     private function crearUploadedZip(string $clientName): UploadedFile
     {
         $tmp = tempnam(sys_get_temp_dir(), 'dl_feat_zip_') . '.zip';

@@ -23,6 +23,7 @@ import AccordionContent from 'primevue/accordioncontent';
 import draggable from 'vuedraggable';
 import ImageUploader from '@/Components/Admin/ImageUploader.vue';
 import AdvancedCustomizationBlock from './AdvancedCustomizationBlock.vue';
+import ResponsiveAlignmentControl from './ResponsiveAlignmentControl.vue';
 
 const props = defineProps({
     elementoSeleccionado: { type: Object, required: true },
@@ -140,6 +141,7 @@ const origenDinamico = computed(() =>
 );
 
 const esOrigenArticuloActual = computed(() => origenDinamico.value === 'current_article');
+const esOrigenDescargaActual = computed(() => origenDinamico.value === 'current_download');
 
 /**
  * Categoría seleccionada cuando se elige una categoría específica.
@@ -235,6 +237,7 @@ function deseleccionarTodosCamposImagen() {
 
 // --- Opciones del selector de origen dinámico ---
 const opcionesOrigenDinamico = [
+    { label: 'Capturas de la descarga actual', value: 'current_download', icon: 'pi-images', desc: 'Muestra las capturas e imágenes subidas en la ficha de descarga activa.' },
     { label: 'Campos del artículo actual', value: 'current_article', icon: 'pi-file', desc: 'Cada campo de imagen del artículo se convierte en un ítem de galería.' },
     { label: 'Artículos del CMS', value: 'articles', icon: 'pi-database', desc: 'Cada artículo contribuye una imagen (como el Grid).' },
 ];
@@ -335,6 +338,7 @@ const opcionesMapeoTags = computed(() => {
 
 // --- Opciones de selects (diseño y visuales) ---
 const opcionesLayout = [
+    { label: 'Escaparate UI (Vitrina con Zoom / Miniaturas)', value: 'showcase' },
     { label: 'Grid (Cuadrícula uniforme)', value: 'grid' },
     { label: 'Masonry (Mosaico libre)', value: 'masonry' },
     { label: 'Carrusel Infinito (Continuo)', value: 'carousel_infinite' },
@@ -646,6 +650,15 @@ const opcionesFiltroColorItem = [
 
                     <p class="text-[10px] text-zinc-400 leading-tight mt-1">
                         Cada campo marcado del artículo actual se convertirá en un ítem de la galería. Los campos vacíos se omiten automáticamente.
+                    </p>
+                </div>
+            </template>
+
+            <!-- ═══ MODO: CAPTURAS DE LA DESCARGA ACTUAL ═══ -->
+            <template v-else-if="esOrigenDescargaActual">
+                <div class="pt-2 border-t border-zinc-200/80 dark:border-zinc-800">
+                    <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed m-0">
+                        Carga automáticamente todas las capturas e imágenes subidas en la pestaña <strong>Contenido y Maquetación</strong> de cada descarga. Si un recurso no tiene capturas, este bloque se oculta sin dejar huecos.
                     </p>
                 </div>
             </template>
@@ -1160,8 +1173,28 @@ const opcionesFiltroColorItem = [
                 </div>
             </div>
 
+            <!-- Altura máxima cómoda en modo Escaparate UI -->
+            <div v-if="elementoSeleccionado.content.layout === 'showcase'" class="pt-1">
+                <label class="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Altura máxima en vitrina (px)
+                </label>
+                <InputNumber
+                    :modelValue="elementoSeleccionado.content.max_height_px || 480"
+                    @update:modelValue="(val) => elementoSeleccionado.content.max_height_px = val || 480"
+                    :min="220"
+                    :max="1200"
+                    :step="20"
+                    :showButtons="true"
+                    suffix=" px"
+                    class="w-full text-xs"
+                />
+                <span class="block text-[10px] text-zinc-400 mt-1 leading-tight">
+                    Ideal para capturas verticales largas (ej. paneles laterales): evita scroll excesivo y permite ampliar a resolución real con un clic.
+                </span>
+            </div>
+
             <!-- Columnas (Grid, Masonry y Carrusel Infinito) -->
-            <div>
+            <div v-if="elementoSeleccionado.content.layout !== 'showcase'">
                 <span class="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     {{ elementoSeleccionado.content.layout === 'carousel_infinite' ? 'Columnas Simultáneas en Pantalla' : 'Columnas' }}
                 </span>
@@ -1349,32 +1382,22 @@ const opcionesFiltroColorItem = [
                     </label>
                 </div>
 
-                <!-- Alineación -->
-                <div class="flex items-start gap-4">
-                    <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 w-24 shrink-0 pt-0.5">
-                        Alineación
-                    </span>
-                    <div class="space-y-2">
-                        <div>
-                            <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                                <ToggleSwitch
-                                    :modelValue="!!elementoSeleccionado.content.center_columns"
-                                    @update:modelValue="(val) => elementoSeleccionado.content.center_columns = val"
-                                />
-                                <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Centrar columnas</span>
-                            </label>
-                            <span class="block text-[10px] text-zinc-400 mt-0.5 ml-8">
-                                Centra las filas incompletas en el medio respetando el ancho de columna.
-                            </span>
-                        </div>
-                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                            <ToggleSwitch
-                                :modelValue="!!elementoSeleccionado.content.center_rows"
-                                @update:modelValue="(val) => elementoSeleccionado.content.center_rows = val"
-                            />
-                            <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Centrar Filas</span>
-                        </label>
-                    </div>
+                <!-- Alineación Horizontal Responsiva -->
+                <ResponsiveAlignmentControl
+                    :target="elementoSeleccionado.content"
+                    field="align"
+                    mode="basic"
+                    :defaultDesktop="elementoSeleccionado.content.center_columns ? 'center' : 'left'"
+                    label="Alineación Horizontal"
+                    help="Alinea las imágenes en filas incompletas, filtros y pies de foto en PC, Tablet y Móvil."
+                />
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Centrar Verticalmente Filas</span>
+                    <ToggleSwitch
+                        :modelValue="!!elementoSeleccionado.content.center_rows"
+                        @update:modelValue="(val) => elementoSeleccionado.content.center_rows = val"
+                    />
                 </div>
             </div>
         </div>

@@ -1298,3 +1298,228 @@ html.dark .section-dark-mode-text-dark label {
     margin-right: 0.35em;
 }
 
+/* ════════════════════════════════════════════════════════════════════════════
+ * FICHAS DE PRODUCTO / DESCARGAS: TIPOGRAFÍA TÉCNICA E HISTORIAL DE VERSIONES
+ * ════════════════════════════════════════════════════════════════════════════ */
+.prose.dl-product-prose h2,
+.dl-product-prose h2 {
+    margin-top: 2.25rem !important;
+    margin-bottom: 1rem !important;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(161, 161, 170, 0.22);
+    font-family: var(--heading-font, system-ui, sans-serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.5rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.015em;
+}
+
+.prose.dl-product-prose > div > h2:first-child,
+.prose.dl-product-prose > h2:first-child,
+.dl-product-prose > div > h2:first-child,
+.dl-product-prose > h2:first-child {
+    margin-top: 0 !important;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.prose.dl-product-prose ul,
+.dl-product-prose ul {
+    list-style: none !important;
+    list-style-type: none !important;
+    padding-left: 0 !important;
+    margin-top: 1rem !important;
+    margin-bottom: 1.25rem !important;
+}
+
+.prose.dl-product-prose ul > li,
+.dl-product-prose ul > li {
+    list-style: none !important;
+    list-style-type: none !important;
+    position: relative;
+    padding-left: 1.5rem !important;
+    margin-bottom: 0.75rem;
+    line-height: 1.65;
+}
+
+.prose.dl-product-prose ul > li::marker,
+.dl-product-prose ul > li::marker {
+    content: none !important;
+    display: none !important;
+}
+
+.prose.dl-product-prose ul > li::before,
+.dl-product-prose ul > li::before {
+    content: '';
+    position: absolute;
+    left: 0.25rem;
+    top: 0.62rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--primary-color, #10b981);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #10b981) 18%, transparent);
+}
+
+.prose.dl-product-prose ol,
+.dl-product-prose ol {
+    list-style: none !important;
+    list-style-type: none !important;
+    counter-reset: dl-install-step;
+    padding-left: 0 !important;
+    margin-top: 1rem !important;
+    margin-bottom: 1.25rem !important;
+}
+
+.prose.dl-product-prose ol > li,
+.dl-product-prose ol > li {
+    list-style: none !important;
+    list-style-type: none !important;
+    counter-increment: dl-install-step;
+    position: relative;
+    padding: 0.85rem 1rem 0.85rem 3rem !important;
+    margin-bottom: 0.75rem;
+    border-radius: 0.875rem;
+    background-color: rgba(244, 244, 245, 0.75);
+    border: 1px solid rgba(228, 228, 231, 0.85);
+    line-height: 1.6;
+}
+
+.prose.dl-product-prose ol > li::marker,
+.dl-product-prose ol > li::marker {
+    content: none !important;
+    display: none !important;
+}
+
+:root.dark .dl-product-prose ol > li,
+.dark .dl-product-prose ol > li {
+    background-color: rgba(39, 39, 42, 0.45);
+    border-color: rgba(63, 63, 70, 0.65);
+}
+
+.dl-product-prose ol > li::before {
+    content: counter(dl-install-step);
+    position: absolute;
+    left: 0.85rem;
+    top: 0.85rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #ffffff;
+    background-color: var(--primary-color, #10b981);
+}
+
+.dl-product-prose :not(pre) > code {
+    padding: 0.15rem 0.42rem;
+    border-radius: 0.375rem;
+    font-size: 0.84em;
+    font-weight: 600;
+    background-color: rgba(244, 244, 245, 0.95);
+    border: 1px solid rgba(228, 228, 231, 0.9);
+    color: #18181b;
+}
+
+:root.dark .dl-product-prose :not(pre) > code,
+.dark .dl-product-prose :not(pre) > code {
+    background-color: rgba(39, 39, 42, 0.9);
+    border-color: rgba(63, 63, 70, 0.85);
+    color: #f4f4f5;
+}
+
+.dl-product-prose :not(pre) > code::before,
+.dl-product-prose :not(pre) > code::after {
+    content: none !important;
+}
+
+/* Línea de tiempo estructurada de versiones (Changelog) */
+.dl-changelog-timeline {
+    position: relative;
+    border-left: 2px solid rgba(212, 212, 216, 0.75);
+    margin-left: 0.4rem;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+:root.dark .dl-changelog-timeline,
+.dark .dl-changelog-timeline {
+    border-left-color: rgba(63, 63, 70, 0.85);
+}
+
+.dl-changelog-release {
+    position: relative;
+}
+
+.dl-changelog-release::before {
+    content: '';
+    position: absolute;
+    left: -1.62rem;
+    top: 0.35rem;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+    background-color: var(--primary-color, #10b981);
+    box-shadow: 0 0 0 3px var(--site-bg, #ffffff);
+}
+
+:root.dark .dl-changelog-release::before,
+.dark .dl-changelog-release::before {
+    box-shadow: 0 0 0 3px #18181b;
+}
+
+.dl-changelog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.dl-changelog-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.55rem;
+    border-radius: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background-color: color-mix(in srgb, var(--primary-color, #10b981) 14%, transparent);
+    color: var(--primary-color, #10b981);
+}
+
+.dl-changelog-date {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #71717a;
+}
+
+:root.dark .dl-changelog-date,
+.dark .dl-changelog-date {
+    color: #a1a1aa;
+}
+
+.dl-changelog-note {
+    margin: 0.25rem 0;
+    font-size: 0.825rem;
+    line-height: 1.55;
+}
+
+.dl-changelog-list {
+    margin: 0.35rem 0 0 0;
+    padding-left: 1.1rem;
+    list-style: disc;
+}
+
+.dl-changelog-list > li {
+    margin-bottom: 0.35rem;
+    font-size: 0.825rem;
+    line-height: 1.6;
+}
+
+

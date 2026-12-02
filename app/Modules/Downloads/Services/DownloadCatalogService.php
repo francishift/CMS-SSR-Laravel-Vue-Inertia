@@ -410,6 +410,29 @@ class DownloadCatalogService
             $datos['changelog'] = trim(strip_tags((string) $datos['changelog']));
         }
 
+        // Normalizar y sanitizar capturas de interfaz del producto descartando entradas vacías
+        if (array_key_exists('screenshots', $datos)) {
+            $cleanShots = [];
+            if (is_array($datos['screenshots'])) {
+                foreach ($datos['screenshots'] as $shot) {
+                    if (!is_array($shot)) {
+                        continue;
+                    }
+                    $src = trim(strip_tags((string) ($shot['src'] ?? '')));
+                    if ($src === '' || preg_match('/^(javascript|data|vbscript):/i', $src)) {
+                        continue;
+                    }
+                    $cleanShots[] = [
+                        'src'     => $src,
+                        'alt'     => trim(strip_tags((string) ($shot['alt'] ?? ''))),
+                        'title'   => trim(strip_tags((string) ($shot['title'] ?? ''))),
+                        'caption' => trim(strip_tags((string) ($shot['caption'] ?? ''))),
+                    ];
+                }
+            }
+            $datos['screenshots'] = !empty($cleanShots) ? array_values($cleanShots) : null;
+        }
+
         // Si el acceso no es de pago, garantizar precio 0 céntimos por coherencia
         if (($datos['access_type'] ?? DownloadItem::ACCESS_FREE) !== DownloadItem::ACCESS_PAID) {
             $datos['price_cents'] = 0;

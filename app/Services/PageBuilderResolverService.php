@@ -1804,6 +1804,17 @@ class PageBuilderResolverService
             . '<a href="' . e($catalogUrl) . '" class="hover:text-[var(--primary-color,#10b981)] transition-colors no-underline text-inherit font-medium">' . $escCatTitle . '</a>'
             . '</nav>';
 
+        $changelogFormatted = class_exists(\App\Modules\Downloads\Models\DownloadItem::class)
+            ? \App\Modules\Downloads\Models\DownloadItem::formatChangelogToHtml($downloadItem->changelog ?? null)
+            : nl2br(e((string) ($downloadItem->changelog ?? '')));
+
+        $screenshotsList = method_exists($downloadItem, 'normalizedScreenshots')
+            ? $downloadItem->normalizedScreenshots()
+            : [];
+        $firstScreenshot = method_exists($downloadItem, 'firstScreenshotUrl')
+            ? ($downloadItem->firstScreenshotUrl() ?? '')
+            : ($screenshotsList[0]['src'] ?? '');
+
         $tokens = [
             '{download.title}'             => (string) ($downloadItem->title ?? ''),
             '{download.subtitle}'          => (string) ($downloadItem->subtitle ?? ''),
@@ -1813,10 +1824,12 @@ class PageBuilderResolverService
             '{download.content}'           => (string) ($downloadItem->body ?? ''),
             '{download.featured_image}'    => (string) ($downloadItem->featured_image ?? ''),
             '{download.image}'             => (string) ($downloadItem->featured_image ?? ''),
+            '{download.screenshot}'        => (string) $firstScreenshot,
             '{download.icon}'              => (string) ($downloadItem->icon ?: 'pi pi-box'),
             '{download.version}'           => (string) ($downloadItem->version ?? ''),
             '{download.compatibility}'     => (string) ($downloadItem->compatibility ?? ''),
-            '{download.changelog}'         => nl2br(e((string) ($downloadItem->changelog ?? ''))),
+            '{download.changelog}'         => $changelogFormatted,
+            '{download.changelog_html}'    => $changelogFormatted,
             '{download.price}'             => method_exists($downloadItem, 'formattedPrice') ? $downloadItem->formattedPrice() : 'Gratis',
             '{download.file_size}'         => method_exists($downloadItem, 'formattedFileSize') ? $downloadItem->formattedFileSize() : '',
             '{download.license}'           => (string) ($downloadItem->license_type ?? ''),
@@ -1846,8 +1859,49 @@ class PageBuilderResolverService
             }
         };
 
+        $injectDownloadGalleries = function (array &$elements) use (&$injectDownloadGalleries, $screenshotsList): void {
+            foreach ($elements as $eIdx => $elem) {
+                $type = $elem['type'] ?? '';
+                $mode = $elem['content']['mode'] ?? '';
+                $source = $elem['content']['dynamic_binding']['source'] ?? '';
+
+                if ($type === 'gallery' && $mode === 'dynamic' && $source === 'current_download') {
+                    $elements[$eIdx]['resolved_data'] = $screenshotsList;
+                }
+
+                if ($type === 'sublayout' && !empty($elem['content']['rows']) && is_array($elem['content']['rows'])) {
+                    foreach ($elem['content']['rows'] as $srIdx => $sr) {
+                        if (empty($sr['columns']) || !is_array($sr['columns'])) {
+                            continue;
+                        }
+                        foreach ($sr['columns'] as $scIdx => $sc) {
+                            if (!empty($sc['elements']) && is_array($sc['elements'])) {
+                                $injectDownloadGalleries($elements[$eIdx]['content']['rows'][$srIdx]['columns'][$scIdx]['elements']);
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
         $cloned = $layout;
         $replaceRecursive($cloned);
+
+        foreach ($cloned['sections'] as $sIdx => $sec) {
+            if (empty($sec['rows']) || !is_array($sec['rows'])) {
+                continue;
+            }
+            foreach ($sec['rows'] as $rIdx => $row) {
+                if (empty($row['columns']) || !is_array($row['columns'])) {
+                    continue;
+                }
+                foreach ($row['columns'] as $cIdx => $col) {
+                    if (!empty($col['elements']) && is_array($col['elements'])) {
+                        $injectDownloadGalleries($cloned['sections'][$sIdx]['rows'][$rIdx]['columns'][$cIdx]['elements']);
+                    }
+                }
+            }
+        }
 
         $excludeDownloadId = isset($downloadItem->id) && is_numeric($downloadItem->id)
             ? (int) $downloadItem->id

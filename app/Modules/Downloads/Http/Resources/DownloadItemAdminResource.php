@@ -35,6 +35,7 @@ class DownloadItemAdminResource extends JsonResource
             'short_description'      => $this->short_description,
             'body'                   => $this->body,
             'featured_image'         => $this->featured_image,
+            'screenshots'            => $this->normalizedScreenshots(),
             'icon'                   => $this->icon,
             'version'                => $this->version,
             'compatibility'          => $this->compatibility,

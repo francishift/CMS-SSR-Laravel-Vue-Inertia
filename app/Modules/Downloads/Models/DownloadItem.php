@@ -47,6 +47,7 @@ class DownloadItem extends Model
         'short_description',
         'body',
         'featured_image',
+        'screenshots',
         'icon',
         'version',
         'compatibility',
@@ -79,6 +80,7 @@ class DownloadItem extends Model
     protected function casts(): array
     {
         return [
+            'screenshots'            => 'array',
             'file_size_bytes'        => 'integer',
             'price_cents'            => 'integer',
             'compare_at_price_cents' => 'integer',
@@ -190,6 +192,158 @@ class DownloadItem extends Model
     public function hasFile(): bool
     {
         return !empty($this->private_file_path) && $this->file_size_bytes > 0;
+    }
+
+    /**
+     * Devuelve la lista normalizada de capturas/medios de demostración del recurso.
+     *
+     * @return array<int, array{src: string, alt: string, title: string, caption: string, type: string}>
+     */
+    public function normalizedScreenshots(): array
+    {
+        $raw = $this->screenshots;
+        if (!is_array($raw) || empty($raw)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($raw as $entry) {
+            if (is_string($entry)) {
+                $src = trim($entry);
+                if ($src === '') {
+                    continue;
+                }
+                $ext = strtolower((string) pathinfo(parse_url($src, PHP_URL_PATH) ?: $src, PATHINFO_EXTENSION));
+                $result[] = [
+                    'src'     => $src,
+                    'alt'     => (string) ($this->title ?? ''),
+                    'title'   => '',
+                    'caption' => '',
+                    'type'    => in_array($ext, ['mp4', 'webm', 'mov'], true) ? 'video' : 'image',
+                ];
+                continue;
+            }
+
+            if (!is_array($entry)) {
+                continue;
+            }
+
+            $src = trim((string) ($entry['src'] ?? $entry['url'] ?? ''));
+            if ($src === '') {
+                continue;
+            }
+
+            $ext = strtolower((string) pathinfo(parse_url($src, PHP_URL_PATH) ?: $src, PATHINFO_EXTENSION));
+            $caption = trim(strip_tags((string) ($entry['caption'] ?? '')));
+            $title = trim(strip_tags((string) ($entry['title'] ?? '')));
+            $alt = trim(strip_tags((string) ($entry['alt'] ?? '')));
+
+            $result[] = [
+                'src'     => $src,
+                'alt'     => $alt !== '' ? $alt : ($caption !== '' ? $caption : (string) ($this->title ?? '')),
+                'title'   => $title,
+                'caption' => $caption,
+                'type'    => in_array($ext, ['mp4', 'webm', 'mov'], true) ? 'video' : 'image',
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Obtiene la URL de la primera captura rasterizada (no vídeo ni SVG) si existe.
+     */
+    public function firstScreenshotUrl(): ?string
+    {
+        foreach ($this->normalizedScreenshots() as $shot) {
+            if ($shot['type'] === 'image') {
+                return $shot['src'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Convierte un changelog en texto plano en bloques HTML semánticos por versión (saneado contra XSS).
+     */
+    public static function formatChangelogToHtml(?string $raw): string
+    {
+        $text = trim((string) $raw);
+        if ($text === '') {
+            return '';
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $text) ?: [];
+        $blocks = [];
+        $current = null;
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '') {
+                continue;
+            }
+
+            // Detectar encabezado de versión, ej: "v1.2.0 (2026-11-30)" o "1.0.0 - 2026-11-17"
+            if (preg_match('/^(?:versi[oó]n\s+|v)?(\d+\.\d+(?:\.\d+)?(?:-[a-z0-9.]+)?)(?:\s*[\(\-–—|:]\s*([^\)]+)\)?.*)?$/iu', $trimmed, $m)) {
+                if ($current !== null) {
+                    $blocks[] = $current;
+                }
+                $current = [
+                    'version' => 'v' . ltrim($m[1], 'vV'),
+                    'date'    => isset($m[2]) ? trim($m[2], " \t()[]-–—|:") : '',
+                    'items'   => [],
+                    'notes'   => [],
+                ];
+                continue;
+            }
+
+            if ($current === null) {
+                $current = [
+                    'version' => '',
+                    'date'    => '',
+                    'items'   => [],
+                    'notes'   => [],
+                ];
+            }
+
+            if (preg_match('/^(?:[-*•])\s+(.+)$/u', $trimmed, $bm)) {
+                $current['items'][] = $bm[1];
+            } else {
+                $current['notes'][] = $trimmed;
+            }
+        }
+
+        if ($current !== null) {
+            $blocks[] = $current;
+        }
+
+        $html = '<div class="dl-changelog-timeline">';
+        foreach ($blocks as $block) {
+            $html .= '<div class="dl-changelog-release">';
+            if ($block['version'] !== '') {
+                $html .= '<div class="dl-changelog-head">';
+                $html .= '<span class="dl-changelog-badge">' . e($block['version']) . '</span>';
+                if ($block['date'] !== '') {
+                    $html .= '<span class="dl-changelog-date">' . e($block['date']) . '</span>';
+                }
+                $html .= '</div>';
+            }
+            foreach ($block['notes'] as $note) {
+                $html .= '<p class="dl-changelog-note">' . e($note) . '</p>';
+            }
+            if (!empty($block['items'])) {
+                $html .= '<ul class="dl-changelog-list">';
+                foreach ($block['items'] as $itemText) {
+                    $html .= '<li>' . e($itemText) . '</li>';
+                }
+                $html .= '</ul>';
+            }
+            $html .= '</div>';
+        }
+        $html .= '</div>';
+
+        return $html;
     }
 
     /**

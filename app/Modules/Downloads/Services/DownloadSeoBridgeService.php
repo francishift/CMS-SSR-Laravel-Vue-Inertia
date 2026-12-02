@@ -174,10 +174,14 @@ class DownloadSeoBridgeService
         OpenGraph::addProperty('type', 'website');
         OpenGraph::addProperty('site_name', $siteName);
 
-        $schemaImage = $item->seo_og_image ?: $item->featured_image ?: $dlSettings->seo_og_image ?: $siteSettings->seo_default_og_image;
+        $firstScreenshot = $item->firstScreenshotUrl();
+        $schemaImage = $item->seo_og_image ?: $firstScreenshot ?: $item->featured_image ?: $dlSettings->seo_og_image ?: $siteSettings->seo_default_og_image;
 
         // Las redes sociales (OpenGraph / X Cards) requieren imagen rasterizada (PNG/JPG/WebP), no SVG
         $socialOgImage = $item->seo_og_image;
+        if (empty($socialOgImage) && !empty($firstScreenshot) && !str_ends_with(strtolower($firstScreenshot), '.svg')) {
+            $socialOgImage = $firstScreenshot;
+        }
         if (empty($socialOgImage) && !empty($item->featured_image) && !str_ends_with(strtolower($item->featured_image), '.svg')) {
             $socialOgImage = $item->featured_image;
         }
@@ -249,6 +253,15 @@ class DownloadSeoBridgeService
 
         if ($schemaImage) {
             $softwareNode['image'] = [url($schemaImage)];
+        }
+
+        $screenshotUrls = collect($item->normalizedScreenshots())
+            ->where('type', 'image')
+            ->map(static fn (array $s): string => url($s['src']))
+            ->values()
+            ->all();
+        if (!empty($screenshotUrls)) {
+            $softwareNode['screenshot'] = $screenshotUrls;
         }
 
         if ($item->published_at) {

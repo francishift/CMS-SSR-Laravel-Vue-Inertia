@@ -9,6 +9,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
+import draggable from 'vuedraggable';
 import WysiwygEditor from '@/Components/Admin/WysiwygEditor.vue';
 import ImageUploader from '@/Components/Admin/ImageUploader.vue';
 import IconPicker from '@/Components/Admin/IconPicker.vue';
@@ -53,14 +54,29 @@ const precioEurosInput = ref(
     props.descarga?.price_cents ? (Number(props.descarga.price_cents) / 100).toFixed(2) : '0.00'
 );
 
+let uidCapturaSeq = 1;
+const normalizarCapturasIniciales = (lista) => {
+    if (!Array.isArray(lista)) return [];
+    return lista
+        .filter((it) => it && (typeof it === 'string' || it.src))
+        .map((it) => ({
+            _uid: `shot_${uidCapturaSeq++}`,
+            src: typeof it === 'string' ? it : (it.src || ''),
+            caption: typeof it === 'object' ? (it.caption || '') : '',
+            alt: typeof it === 'object' ? (it.alt || '') : '',
+        }));
+};
+
 const form = useForm({
     ...(esEdicion.value ? { _method: 'put' } : {}),
+    screenshots_present: 1,
     title: props.descarga?.title || '',
     subtitle: props.descarga?.subtitle || '',
     slug: props.descarga?.slug || '',
     short_description: props.descarga?.short_description || '',
     body: props.descarga?.body || '',
     featured_image: props.descarga?.featured_image || '',
+    screenshots: normalizarCapturasIniciales(props.descarga?.screenshots),
     icon: props.descarga?.icon || 'pi pi-box',
     version: props.descarga?.version || '1.0.0',
     compatibility: props.descarga?.compatibility || 'YOOtheme Pro 4.x',
@@ -140,6 +156,28 @@ function limpiarArchivoPendiente() {
     }
 }
 
+function agregarCaptura() {
+    if (form.screenshots.length >= 12) return;
+    form.screenshots.push({
+        _uid: `shot_${Date.now()}_${uidCapturaSeq++}`,
+        src: '',
+        caption: '',
+        alt: '',
+    });
+}
+
+function eliminarCaptura(idx) {
+    form.screenshots.splice(idx, 1);
+}
+
+const urlBuilderFichaActual = computed(() => {
+    if (!props.configuracion?.admin_item_builder_url) return null;
+    if (esEdicion.value && props.descarga?.id) {
+        return `${props.configuracion.admin_item_builder_url}?preview_download_id=${props.descarga.id}`;
+    }
+    return props.configuracion.admin_item_builder_url;
+});
+
 function enviarFormulario() {
     if (esEdicion.value) {
         form.post(route('downloads.admin.update', props.descarga.id), {
@@ -193,6 +231,16 @@ function enviarFormulario() {
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <Link
+                    v-if="urlBuilderFichaActual"
+                    :href="urlBuilderFichaActual"
+                    class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline"
+                    title="Abrir esta ficha en el Maquetador Visual (Page Builder)"
+                >
+                    <i class="pi pi-objects-column text-xs text-emerald-600 dark:text-emerald-400" />
+                    <span>Maquetar Ficha</span>
+                </Link>
+
                 <a
                     v-if="esEdicion && descarga?.public_url"
                     :href="descarga.public_url"
@@ -306,6 +354,87 @@ function enviarFormulario() {
                                     placeholder="Resumen conciso de 1-2 líneas que verá el usuario en el listado..."
                                 />
                                 <p v-if="form.errors.short_description" class="text-xs text-red-500 mt-1">{{ form.errors.short_description }}</p>
+                            </div>
+
+                            <!-- Capturas e Imágenes de Demostración (Escaparate de la Ficha) -->
+                            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/30 p-4 sm:p-5 space-y-3.5">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
+                                            Capturas e Imágenes del Recurso (Escaparate en Ficha)
+                                        </label>
+                                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                            Sube capturas del panel de ajustes (verticales u horizontales) o vistas en vivo. Se muestran en vitrina con ampliación Lightbox sin reemplazar el icono SVG del catálogo.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        label="Añadir captura"
+                                        icon="pi pi-plus"
+                                        severity="secondary"
+                                        size="small"
+                                        :disabled="form.screenshots.length >= 12"
+                                        class="shrink-0"
+                                        @click="agregarCaptura"
+                                    />
+                                </div>
+
+                                <draggable
+                                    v-if="form.screenshots.length > 0"
+                                    v-model="form.screenshots"
+                                    item-key="_uid"
+                                    handle=".dl-shot-drag"
+                                    animation="180"
+                                    class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+                                >
+                                    <template #item="{ element: shot, index: idx }">
+                                        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3.5 space-y-2.5 shadow-2xs">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <div class="flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                                                    <button
+                                                        type="button"
+                                                        class="dl-shot-drag p-1 rounded-md text-zinc-400 hover:text-emerald-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-grab active:cursor-grabbing"
+                                                        title="Arrastrar para reordenar captura"
+                                                    >
+                                                        <i class="pi pi-bars text-xs" />
+                                                    </button>
+                                                    <span>Captura #{{ idx + 1 }}</span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    class="p-1 rounded-md text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                                                    title="Quitar captura"
+                                                    @click="eliminarCaptura(idx)"
+                                                >
+                                                    <i class="pi pi-trash text-xs" />
+                                                </button>
+                                            </div>
+
+                                            <ImageUploader
+                                                v-model="shot.src"
+                                                :filtro-tipo="null"
+                                                placeholder="Seleccionar captura o vídeo..."
+                                                compact
+                                            />
+
+                                            <InputText
+                                                v-model="shot.caption"
+                                                maxlength="300"
+                                                class="w-full text-xs"
+                                                placeholder="Pie descriptivo opcional (ej: Panel de Ajustes en YOOtheme Pro)"
+                                            />
+                                        </div>
+                                    </template>
+                                </draggable>
+
+                                <div
+                                    v-else
+                                    class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 py-5 px-4 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    Aún no hay capturas en esta ficha. Haz clic en <strong>Añadir captura</strong> para mostrar pantallas reales del elemento o sus ajustes.
+                                </div>
+
+                                <p v-if="form.errors.screenshots" class="text-xs text-red-500">{{ form.errors.screenshots }}</p>
                             </div>
 
                             <div>
@@ -609,13 +738,13 @@ function enviarFormulario() {
                 <!-- Tarjeta de Imagen Representativa e Icono -->
                 <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm space-y-4">
                     <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 border-b border-zinc-100 dark:border-zinc-800 pb-2.5">
-                        Imagen Representativa e Icono
+                        Icono SVG / Portada de Catálogo
                     </h2>
 
                     <ImageUploader
                         v-model="form.featured_image"
-                        label="Imagen de portada (Grid / Listado)"
-                        help="Recomendado 16:9 o 4:3"
+                        label="Icono SVG o imagen de tarjeta (Grid / Listado)"
+                        help="SVG vectorial o 16:9"
                     />
 
                     <div>

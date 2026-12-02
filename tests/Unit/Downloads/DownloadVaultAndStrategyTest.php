@@ -158,6 +158,37 @@ class DownloadVaultAndStrategyTest extends TestCase
         $this->assertIsArray(\Illuminate\Support\Facades\Cache::get(DownloadSetting::CACHE_KEY));
     }
 
+    #[Test]
+    public function formatea_changelog_en_linea_de_tiempo_segura_y_normaliza_capturas(): void
+    {
+        $rawChangelog = "v1.2.0 (2026-11-30)\n- Soporte para <script>alert(1)</script> y SVG.\n- Control numérico.\n\nv1.0.0 - 2026-11-17\nLanzamiento inicial.";
+        $html = DownloadItem::formatChangelogToHtml($rawChangelog);
+
+        $this->assertStringContainsString('dl-changelog-timeline', $html);
+        $this->assertStringContainsString('v1.2.0', $html);
+        $this->assertStringContainsString('2026-11-30', $html);
+        $this->assertStringContainsString('v1.0.0', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+
+        $item = new DownloadItem([
+            'title'       => 'FV Logo Marquee',
+            'screenshots' => [
+                ['src' => '/storage/media/panel-ajustes.png', 'caption' => '<b>Panel lateral</b>', 'alt' => ''],
+                ['src' => '', 'caption' => 'Vacía'],
+                ['src' => '/storage/media/demo.mp4', 'caption' => 'Vídeo'],
+            ],
+        ]);
+
+        $normalized = $item->normalizedScreenshots();
+        $this->assertCount(2, $normalized);
+        $this->assertSame('image', $normalized[0]['type']);
+        $this->assertSame('Panel lateral', $normalized[0]['caption']);
+        $this->assertSame('Panel lateral', $normalized[0]['alt']);
+        $this->assertSame('video', $normalized[1]['type']);
+        $this->assertSame('/storage/media/panel-ajustes.png', $item->firstScreenshotUrl());
+    }
+
     /**
      * @param  array<string, string>  $entries
      */
