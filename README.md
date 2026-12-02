@@ -39,7 +39,7 @@ Está diseñado para gestionar sitios web dinámicos, periódicos digitales o bl
 - **Iconografía Vectorial**: Uso de **PrimeIcons (`pi pi-*`)** en todos los selectores, menús y tarjetas de contenido (cero emoticonos HTML).
 
 ### 🧩 3. Módulos y Funcionalidades del CMS
-- **Editor Visual de Menús**: Creación y edición de elementos de navegación con modal `Dialog` de PrimeVue, selectores con búsqueda (`Select filter`) y resolución dinámica de enlaces.
+- **Editor Visual de Menús**: Creación y edición de elementos de navegación con soporte de subtítulo opcional alineado bajo el título, modal `Dialog` de PrimeVue, selectores con búsqueda (`Select filter`) y resolución dinámica de enlaces.
 - **Categorías y Plantillas Flexibles**:
   - **Grids de columnas ajustables**: Personalización por dispositivo (móvil, tablet, escritorio), alineación horizontal (`start`, `center`, `end`) y separación (`gap`).
   - **Ordenación Configurable de Artículos**: Soporte para 5 criterios (Fecha reciente, Fecha antigua, Alfabético A-Z, Alfabético Z-A y **Orden Manual Drag & Drop**).
@@ -55,7 +55,7 @@ Está diseñado para gestionar sitios web dinámicos, periódicos digitales o bl
 - **Módulo Autónomo de Descargas y Distribución de Software (`App\Modules\Downloads`)**:
   - **Bóveda Privada Blindada**: Almacenamiento fuera de `public/` con inspección anti-Zip Slip, anti-Zip Bomb, validación de *Magic Bytes* y huella criptográfica `SHA-256`.
   - **Entrega Firmada Anti-Hotlinking**: URLs temporales HMAC ligadas a `IP + sesión`, redirección SEO ante enlaces externos (*hotlinking*), soporte opcional `X-Accel-Redirect` (Nginx) y telemetría RGPD diferida (`afterResponse`) sin alterar `updated_at`.
-  - **Integración Total con Page Builder y SEO**: Maquetación visual de portada y plantilla de ficha individual (`{download.*}`), bloque de descarga sticky, Schema.org `SoftwareApplication` + `Offer` y arquitectura lista para monetización futura.
+  - **Integración Total con Page Builder y SEO**: Maquetación visual de portada y plantilla de ficha individual (`{download.*}`), visor interactivo de capturas (`showcase`), tarjeta de acción superior en móvil y sticky en escritorio, Schema.org `SoftwareApplication` + `Offer` y arquitectura lista para monetización futura.
 - **Configuración Global del Sitio**: Ajustes de nombre, descripción, logotipos claro/oscuro con control de altura independiente en escritorio y móvil, tema inicial anti-FOUC (`light`, `dark`, `system`), favicon, fuentes tipográficas y redes sociales desde el panel de administración.
 
 ### 🛡️ 4. Seguridad y Resiliencia

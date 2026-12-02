@@ -11,7 +11,11 @@ El módulo de menús administra la estructura de navegación pública del CMS (H
     - `'sidebar'`: Barra lateral de navegación.
     - `'custom'`: Menú independiente **Sin asignar / Personalizado para Page Builder**. No interfiere con la cabecera ni la barra lateral fija; se invoca modularmente desde cualquier bloque `ElementMenu` del maquetador visual (páginas, pie de página o plantillas).
     - `'footer'`: Pie de página (soporte legado / compatible).
-- **`MenuItem`** (`menu_items`): Representa cada enlace (`title`, `url`, `route_name`, `category_id`, `article_id`, `page_id`, `target`, `icon`, `order`, `is_active`, `parent_id`).
+- **`MenuItem`** (`menu_items`): Representa cada enlace (`title`, `subtitle`, `url`, `route_name`, `category_id`, `article_id`, `page_id`, `target`, `is_nofollow`, `icon`, `order`, `is_active`, `parent_id`).
+
+### Subtítulo Opcional y Alineación Óptica (`subtitle`)
+- Al crear o editar cualquier elemento en `/panel/menus/{menu}/editar`, se puede definir opcionalmente un **Subtítulo** corto (`subtitle`, máx. 100 caracteres, sanitizado contra etiquetas HTML y almacenado como `null` si se deja en blanco).
+- **Renderizado alineado con el título (nunca bajo el icono)**: En `PublicHeader.vue` (escritorio, desplegables y cajón móvil), `ElementMenu.vue` y `PublicSidebar.vue`, el icono vectorial permanece en su propia columna izquierda (`shrink-0`), mientras que a su derecha un bloque vertical (`inline-flex flex-col items-start`) apila el `title` (`leading-none`) y justo debajo el `subtitle` en tamaño extra pequeño (`text-[10px] leading-none mt-[2px] opacity-65`), heredando automáticamente el contraste claro/oscuro o transparente de la cabecera.
 
 ### Resolutor Dinámico de URLs
 En `MenuItem::resolvedUrl`, la URL se resuelve dinámicamente según el tipo de elemento:

@@ -30,9 +30,9 @@ vendor/bin/phpunit
 
 ## 3. Cobertura y Métricas de Calidad
 
-- **Pruebas Totales**: 250
-- **Pruebas Pasadas**: 250 (100% Éxito)
-- **Aserciones Ejecutadas**: 1.290
+- **Pruebas Totales**: 259+ (núcleo y módulos públicos; 274 incluyendo módulos privados de instancia)
+- **Pruebas Pasadas**: 100% Éxito
+- **Aserciones Ejecutadas**: > 1.380 (1.519 en suite completa)
 - **Tiempo de Ejecución medio**: ~12–25 segundos
 
 ---
@@ -55,6 +55,7 @@ vendor/bin/phpunit
 - **Trashed (Papelera)**: Renderiza el listado de usuarios eliminados suavemente (`esPapelera = true`).
 - **Restore (Restaurar)**: Restaura un usuario previamente en la papelera devolviéndole su acceso.
 - **ForceDelete (Borrado Definitivo)**: Elimina de forma permanente al usuario de la base de datos de manera irreversible.
+- **Blindaje de Roles, Registro Público y Último Admin**: Verifica que `/register` devuelva `403 Forbidden`, que no puedan asignarse roles fuera de la lista blanca ni desactivar, degradar o eliminar al último administrador activo del sistema.
 
 ### 4.3 Verificación de Email y Contraseñas
 - `EmailVerificationTest`: Valida generación y consumo de rutas firmadas temporales para verificación de correo.
@@ -135,6 +136,11 @@ vendor/bin/phpunit
 - **Higiene de Payload Público (`limpiarLayoutParaPublico`)**: Verifica que cuando `bg_dark_mode` es `'inherit'`, se podan todas las claves exclusivas `*_dark` del JSON público, y que cuando es `'custom'` se preservan íntegramente.
 - **Persistencia y Cabecera Transparente Dual**: Valida el guardado de ajustes independientes Claro/Oscuro (`bg_image_dark`, `bg_overlay_dark`, `transparent_header_nav_color_dark`) y su exposición en `cabeceraTransparente` de Inertia, además de la sustitución de tokens dinámicos (`{category.featured_image}`) en `bg_image_dark`.
 - **Renderizado SSR Sin Parpadeo, Preload Inteligente y Entrega Stateless de Medios**: Comprueba que el HTML SSR emita las capas aisladas `builder-media-only-dark`, variables `--sec-overlay-light/dark`, omisión de preloads especulativos en modo `user_choice` cuando `bg_dark_mode === 'custom'`, etiquetas `<style>` sin escapar selectores hijos `>` ni permitir cierres `</style>`, y que la ruta `GET /media/render` opere sin middlewares de sesión ni Inertia (`StartSession`, `HandleInertiaRequests`, `VerificarUsuarioActivo`).
+
+### 4.19 Alineación Responsive en Constructor, Subtítulos de Menú y Capturas de Descargas (`Tests\Feature\ResponsiveAlignmentBuilderTest`, `Tests\Feature\MenuCustomLocationTest` & `Tests\Feature\Downloads\DownloadsModuleFeatureTest`)
+- **Alineación Responsive por Breakpoint**: Comprueba la resolución en cascada (`desktop`, `tablet`, `mobile`, herencia de columna) en `alignmentUtils` y la persistencia íntegra de las propiedades de alineación en el Page Builder.
+- **Subtítulos Opcionales en Menús (`subtitle`)**: Verifica creación con y sin subtítulo, sanitización anti-XSS, limpieza a `null` cuando se envía vacío y exposición en `MenuItemResource`, caché estructurada y `menuHeader`.
+- **Galería de Capturas (`screenshots`) en Descargas**: Valida persistencia ordenada de capturas en `DownloadItem`, resolución en `PageBuilderResolverService` para el origen `current_download` y plantilla individual enriquecida.
 
 
 

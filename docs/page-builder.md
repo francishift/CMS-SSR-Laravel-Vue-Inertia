@@ -617,3 +617,15 @@ html.dark #logos-clientes svg {
 ```
 
 - Cuando se sobreescriben colores o fondos definidos mediante selectores visuales del inspector (que generan atributos `style="..."` inline), debe añadirse `!important` o dejar vacío el color inline del inspector para delegar ambos modos limpiamente al CSS personalizado.
+
+---
+
+## 16. Alineación Responsive por Dispositivo y Visor Showcase (`alignmentUtils.js` y `ElementGallery.vue`)
+
+### 16.1. Control Unificado de Alineación por Breakpoint (`ResponsiveAlignmentControl.vue`)
+- Tanto el contenedor de **Columna** (`ColumnInspector.vue` / `BuilderColumn.vue`) como los elementos modulares del constructor (`ElementHeading`, `ElementText`, `ElementButton`, `ElementImage`, `ElementIcon`, `ElementMenu`, `ElementSocial`, `ElementVideo`, `ElementAccordion`, `ElementGallery`, `ElementGridArticles`, `ElementPagination`, `ElementForm`, `ElementSublayout` y `ElementHtml`) permiten definir alineaciones independientes para **Escritorio (`lg+`)**, **Tableta (`md`)** y **Móvil (`base`)**.
+- **Herencia en cascada limpia (`resolveResponsiveAlignment`)**: Si un dispositivo secundario se mantiene en `inherit`, hereda automáticamente el valor superior (`mobile -> tablet -> desktop -> columnHorizontalAlign -> fallback`) y emite únicamente clases utilitarias estáticas de Tailwind CSS compiladas en SSR (cero JavaScript de redimensionado en el cliente público), respetando además la vista simulada activa (`vistaDispositivo`) dentro del lienzo del constructor.
+
+### 16.2. Modo `Showcase` y Origen `current_download` en Galerías (`ElementGallery.vue`)
+- **Disposición `showcase`**: Renderiza un visor interactivo de producto con imagen principal destacada (con apertura *lightbox* a pantalla completa), flechas de navegación y tira horizontal de miniaturas clicables debajo.
+- **Origen dinámico `current_download`**: Conecta el elemento Galería automáticamente con la colección `screenshots` de la descarga activa en plantillas de ficha individual (`/panel/descargas/item-builder`), ocultándose de forma transparente cuando el ítem no dispone de capturas rasterizadas.

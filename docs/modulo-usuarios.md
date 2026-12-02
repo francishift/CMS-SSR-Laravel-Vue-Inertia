@@ -66,6 +66,12 @@ Sigue los patrones **Thin Controller** y **Clean Architecture**:
 - **`VerificarUsuarioActivo`** (`app/Http/Middleware/VerificarUsuarioActivo.php`):
   Middleware de sesión que intercepta cada petición. Si un usuario autenticado tiene `active == false`, fuerza un logout inmediato de la sesión, invalida el token y lo redirige a `/login` informando de la desactivación.
 
+### Blindaje de Seguridad y Protección del Último Administrador
+- **Registro público deshabilitado (`RegisteredUserController`)**: Las rutas públicas de auto-registro devuelven `403 Forbidden`; el alta de usuarios internos solo puede ejecutarla un administrador autenticado (`role:admin`) desde `/panel/usuarios`.
+- **Validaciones estrictas (`StoreUserRequest` y `UpdateUserRequest`)**: Lista blanca cerrada de roles Spatie (`admin`, `gestor`, `cliente`), reglas de complejidad `Password::defaults()`, limpieza anti-XSS sobre `name` y normalización de `email` en minúsculas.
+- **Transaccionalidad y correo post-commit (`UserService`)**: La creación, actualización y borrado operan dentro de `DB::transaction()`, despachando el correo de bienvenida únicamente tras confirmarse la transacción en base de datos y registrando la trazabilidad en el canal `seguridad` de `spatie/laravel-activitylog`.
+- **Inmunidad del último administrador activo (`UserService` y `ProfileController`)**: El sistema impide desactivar, cambiar a un rol no administrador, enviar a la papelera o auto-eliminar desde `/perfil` a una cuenta si es el último usuario con rol `admin` y `active = true` en el sistema, evitando bloqueos accidentales de administración.
+
 ---
 
 ## 5. Componentes Frontend (Vue 3 + PrimeVue)
