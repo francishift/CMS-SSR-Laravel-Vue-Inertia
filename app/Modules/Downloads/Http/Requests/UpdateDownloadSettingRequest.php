@@ -86,7 +86,7 @@ class UpdateDownloadSettingRequest extends FormRequest
             'card_text_align'             => ['sometimes', 'string', Rule::in(['left', 'center', 'right'])],
             'item_title_tag'              => ['sometimes', 'string', Rule::in(['h2', 'h3', 'h4', 'div'])],
             'item_title_size'             => ['sometimes', 'string', 'max:20'],
-            'item_desc_size'              => ['sometimes', 'string', Rule::in(['xs', 'sm', 'base', 'lg'])],
+            'item_desc_size'              => ['sometimes', 'string', Rule::in(['xs', 'sm', 'base', 'lg', 'xl'])],
             'item_desc_lines'             => ['sometimes', 'string', Rule::in(['2', '3', '4', 'none'])],
             'show_item_image'             => ['sometimes', 'boolean'],
             'show_item_description'       => ['sometimes', 'boolean'],

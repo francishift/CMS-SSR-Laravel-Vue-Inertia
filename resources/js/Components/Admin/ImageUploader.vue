@@ -46,6 +46,17 @@ const esPreviewSvg = computed(() => {
     return clean.endsWith('.svg');
 });
 
+const esPreviewVideo = computed(() => {
+    const clean = (urlEfectivaPreview.value || '').split('?')[0].split('#')[0].toLowerCase();
+    return /\.(mp4|webm|mov)$/.test(clean);
+});
+
+const urlVideoPreview = computed(() => {
+    const u = urlEfectivaPreview.value;
+    if (!u) return '';
+    return u.includes('#t=') ? u : `${u}#t=0.001`;
+});
+
 function onMedioSeleccionado(medio) {
     const url = typeof medio === 'string' ? medio : medio?.url;
     if (url) {
@@ -83,10 +94,24 @@ function eliminarImagen() {
                 <span>{{ modelValue }}</span>
             </div>
 
-            <!-- Imagen con aspect ratio contenido -->
+            <!-- Imagen o Vídeo con aspect ratio contenido -->
             <div class="relative flex items-center justify-center p-4 min-h-[110px] max-h-[200px]">
+                <template v-if="urlEfectivaPreview && esPreviewVideo">
+                    <span class="absolute top-2 right-2 z-[3] inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-900/85 text-emerald-400 text-[10px] font-mono font-bold shadow-xs">
+                        <i class="pi pi-video text-[9px]" />
+                        <span>VÍDEO</span>
+                    </span>
+                    <video
+                        :src="urlVideoPreview"
+                        muted
+                        playsinline
+                        loop
+                        preload="metadata"
+                        class="max-h-[160px] w-auto max-w-full object-contain rounded-lg shadow-sm relative z-[1]"
+                    />
+                </template>
                 <img
-                    v-if="urlEfectivaPreview"
+                    v-else-if="urlEfectivaPreview"
                     :src="urlEfectivaPreview"
                     alt="Previsualización"
                     :class="[
@@ -152,7 +177,7 @@ function eliminarImagen() {
                     </div>
                     <div class="text-center">
                         <span class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors duration-300">
-                            Seleccionar imagen
+                            {{ filtroTipo === 'video' ? 'Seleccionar vídeo' : (filtroTipo === null ? 'Seleccionar imagen o vídeo' : 'Seleccionar imagen') }}
                         </span>
                         <span class="block text-[10px] text-zinc-400 dark:text-zinc-500 mt-0.5">
                             Abrir biblioteca de medios

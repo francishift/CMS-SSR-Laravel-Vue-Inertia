@@ -54,6 +54,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Límites de Entrega y Generación Dinámica de Imágenes (/media/render)
+    |--------------------------------------------------------------------------
+    |
+    | - max_requests_per_minute: techo amplio para variantes ya cacheadas en disco (HIT),
+    |   garantizando que Googlebot-Image y galerías densas nunca reciban HTTP 429.
+    | - max_generations_per_minute: límite estricto exclusivo cuando se debe renderizar
+    |   una variante nueva en CPU/GD (MISS), frenando abusos de tamaños arbitrarios.
+    |
+    */
+    'media_render' => [
+        'max_requests_per_minute'    => (int) env('MEDIA_RENDER_MAX_REQUESTS_PER_MIN', 600),
+        'max_generations_per_minute' => (int) env('MEDIA_RENDER_MAX_GENERATIONS_PER_MIN', 90),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tipos de campos extra permitidos en categorías
     |--------------------------------------------------------------------------
     |

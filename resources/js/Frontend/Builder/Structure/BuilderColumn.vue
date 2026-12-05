@@ -398,7 +398,7 @@ watch(
     <div
         :id="column.element_id || undefined"
         :class="[
-            'box-border',
+            'box-border max-w-full min-w-0',
             layoutClasses,
             gutterPadding,
             column.custom_classes
@@ -458,7 +458,7 @@ watch(
             <!-- Estilos CSS personalizados si existen -->
             <component :is="'style'" v-if="column.custom_css" v-html="sanitizeInlineCss(column.custom_css)" />
 
-            <div :class="['w-full space-y-4 relative z-10', wrapperAlignClass, columnTextAlignClass]">
+            <div :class="['w-full min-w-0 space-y-4 relative z-10', wrapperAlignClass, columnTextAlignClass]">
                 <template v-for="element in column.elements || []" :key="element.id">
                     <component
                         :is="elementComponents[element.type] || ElementText"

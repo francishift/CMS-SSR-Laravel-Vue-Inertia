@@ -50,7 +50,7 @@ if (class_exists(\App\Modules\Downloads\Models\DownloadLog::class)) {
 
 // Limpieza diaria automática de registros antiguos de auditoría Spatie Activitylog
 if (class_exists(\Spatie\Activitylog\Models\Activity::class)) {
-    Schedule::command('activitylog:clean', ['--force' => true])
+    Schedule::command('activitylog:clean --force')
         ->dailyAt('03:45')
         ->description('Purgar registros antiguos de activity_log según clean_after_days');
 }

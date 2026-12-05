@@ -215,11 +215,12 @@ class MediaImageService
     /**
      * Obtiene o genera bajo demanda la ruta absoluta en disco de una variante optimizada.
      *
-     * @param string $relativePath Ruta relativa en storage/app/public (ej: "media/123.jpg")
-     * @param array $options Opciones: w (ancho), h (alto), fit ('cover','contain','scale'), q (calidad), f (formato)
-     * @return array Array con ['path' => ruta_absoluta, 'mime' => tipo_mime, 'hit' => bool]
+     * @param string        $relativePath           Ruta relativa en storage/app/public (ej: "media/123.jpg")
+     * @param array         $options                Opciones: w (ancho), h (alto), fit ('cover','contain','scale'), q (calidad), f (formato)
+     * @param callable|null $beforeGenerateCallback Gancho opcional ejecutado únicamente antes de procesar en CPU (CACHE MISS)
+     * @return array|null   Array con ['path' => ruta_absoluta, 'mime' => tipo_mime, 'hit' => bool]
      */
-    public function getOrGenerateVariant(string $relativePath, array $options = []): ?array
+    public function getOrGenerateVariant(string $relativePath, array $options = [], ?callable $beforeGenerateCallback = null): ?array
     {
         // Defensa anti-Path Traversal: rechazar bytes nulos, barras invertidas y saltos de directorio
         if ($relativePath === '' || str_contains($relativePath, "\0") || str_contains($relativePath, '..') || str_contains($relativePath, '\\')) {
@@ -307,6 +308,11 @@ class MediaImageService
                 'mime' => $this->getMimeForFormat($format),
                 'hit'  => true,
             ];
+        }
+
+        // Si se proporcionó un gancho de control (ej. RateLimiter de CPU), ejecutarlo solo en CACHE MISS
+        if ($beforeGenerateCallback !== null) {
+            $beforeGenerateCallback();
         }
 
         // Generar la variante en disco (CACHE MISS)

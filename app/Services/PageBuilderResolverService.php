@@ -1794,7 +1794,7 @@ class PageBuilderResolverService
         $catalogUrl = '/' . ltrim($catalogSlug, '/');
         $itemUrl = $catalogUrl . '/' . ltrim((string) $downloadItem->slug, '/');
         $downloadUrl = (method_exists($downloadItem, 'hasFile') && $downloadItem->hasFile())
-            ? url("/{$deliveryPrefix}/{$downloadItem->slug}/request")
+            ? '/' . $deliveryPrefix . '/' . $downloadItem->slug . '/request'
             : '#';
 
         $escCatTitle = e($catalogTitle);

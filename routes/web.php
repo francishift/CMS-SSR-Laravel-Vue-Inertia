@@ -32,7 +32,7 @@ Route::get('/buscar', [PublicPageController::class, 'search'])->name('public.sea
 // Entrega estática ultrarrápida de variantes WebP sin bloqueo de sesión PHP ni sobrecarga de middlewares Inertia/Auth
 Route::get('/media/render', [\App\Http\Controllers\ImageController::class, 'render'])
     ->withoutMiddleware('web')
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:media-render')
     ->name('media.render');
 
 // Canales de Contacto Directo Seguro (Protección Anti-Bot y Anti-Scraping)

@@ -73,6 +73,16 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Http\Resources\Json\JsonResource::withoutWrapping();
 
+        // Rate-limiting amigable con SEO para entrega de imágenes (/media/render):
+        // Permite ráfagas amplias en variantes ya cacheadas en disco (HIT) para Googlebot-Image y galerías,
+        // mientras ImageController limita por separado las generaciones nuevas en CPU (MISS).
+        \Illuminate\Support\Facades\RateLimiter::for('media-render', function (\Illuminate\Http\Request $request) {
+            $maxRequests = max(1, (int) config('cms.media_render.max_requests_per_minute', 600));
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute($maxRequests)
+                ->by((string) ($request->ip() ?: '0.0.0.0'));
+        });
+
         // Invalidación automática de la caché pública de Redis al modificar cualquier contenido
         \App\Models\Article::observe(\App\Observers\CmsCacheObserver::class);
         \App\Models\Category::observe(\App\Observers\CmsCacheObserver::class);

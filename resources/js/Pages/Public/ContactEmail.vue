@@ -145,7 +145,7 @@ onMounted(() => {
                     v-if="whatsapp"
                     href="/whatsapp"
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-semibold text-sm hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-all"
                 >
                     <i class="pi pi-whatsapp text-lg" />

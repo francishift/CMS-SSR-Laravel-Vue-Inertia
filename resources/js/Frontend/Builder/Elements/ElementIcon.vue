@@ -12,7 +12,7 @@
  */
 import { computed, inject, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { esNavegacionInertia } from '@/Composables/useUrlHelpers';
+import { esNavegacionInertia, construirRelSeo } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
 import {
@@ -59,17 +59,12 @@ const esSpa = computed(() => {
     return esNavegacionInertia(url.value, target.value);
 });
 
-// Atributo rel para SEO y Seguridad
-const computedRel = computed(() => {
-    const parts = [];
-    if (relNofollow.value) {
-        parts.push('nofollow');
-    }
-    if (!esSpa.value || target.value === '_blank') {
-        parts.push('noopener', 'noreferrer');
-    }
-    return parts.length > 0 ? parts.join(' ') : undefined;
-});
+// Atributo rel para SEO y Seguridad (incluye nofollow automático en endpoints protegidos)
+const computedRel = computed(() => construirRelSeo(url.value, {
+    target: target.value,
+    nofollowExplicito: relNofollow.value,
+    forzarSeguridadExterna: !esSpa.value,
+}));
 
 // Normalizar la clase de icono
 const iconClass = computed(() => {
@@ -302,7 +297,7 @@ const gapClass = computed(() => {
             :href="url"
             :rel="computedRel"
             :class="[
-                'inline-flex items-center group',
+                'inline-flex items-center max-w-full group',
                 linkEffectClasses,
                 gapClass,
                 customClasses
@@ -330,7 +325,7 @@ const gapClass = computed(() => {
             />
             <span
                 v-if="text"
-                :class="[textSizeClass, textWeightClass, textColorClass, 'leading-none']"
+                :class="[textSizeClass, textWeightClass, textColorClass, 'min-w-0 break-words leading-snug']"
                 :style="textStyle"
             >
                 {{ text }}
@@ -344,7 +339,7 @@ const gapClass = computed(() => {
             :target="target"
             :rel="computedRel"
             :class="[
-                'inline-flex items-center group',
+                'inline-flex items-center max-w-full group',
                 linkEffectClasses,
                 gapClass,
                 customClasses
@@ -372,7 +367,7 @@ const gapClass = computed(() => {
             />
             <span
                 v-if="text"
-                :class="[textSizeClass, textWeightClass, textColorClass, 'leading-none']"
+                :class="[textSizeClass, textWeightClass, textColorClass, 'min-w-0 break-words leading-snug']"
                 :style="textStyle"
             >
                 {{ text }}
@@ -383,7 +378,7 @@ const gapClass = computed(() => {
         <div
             v-else
             :class="[
-                'inline-flex items-center transition-all',
+                'inline-flex items-center max-w-full transition-all',
                 gapClass,
                 customClasses
             ]"
@@ -402,7 +397,7 @@ const gapClass = computed(() => {
             />
             <span
                 v-if="text"
-                :class="[textSizeClass, textWeightClass, textColorClass, 'leading-none']"
+                :class="[textSizeClass, textWeightClass, textColorClass, 'min-w-0 break-words leading-snug']"
                 :style="textStyle"
             >
                 {{ text }}

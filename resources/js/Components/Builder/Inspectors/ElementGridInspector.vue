@@ -607,7 +607,7 @@ const opcionesMapeoIcono = computed(() => {
                 <div>
                     <label class="block text-xs font-semibold mb-1">Tamaño Texto / Descripción</label>
                     <Select
-                        :modelValue="elementoSeleccionado.content?.text_size || 'xs'"
+                        :modelValue="elementoSeleccionado.content?.text_size || ((esFuenteDescargas && (elementoSeleccionado.content?.download_card_mode || 'download_card') === 'download_card') ? 'sm' : 'xs')"
                         @update:modelValue="(val) => {
                             if (!elementoSeleccionado.content) elementoSeleccionado.content = {};
                             elementoSeleccionado.content.text_size = val;

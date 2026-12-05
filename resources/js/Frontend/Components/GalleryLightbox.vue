@@ -353,7 +353,7 @@ onUnmounted(() => {
                     @error="onImageError"
                 />
 
-                <!-- Vídeo con controles nativos -->
+                <!-- Vídeo con controles nativos y arranque silencioso seguro -->
                 <video
                     v-else-if="currentItem.src && isVideo(currentItem)"
                     ref="videoPlayerRef"
@@ -362,6 +362,8 @@ onUnmounted(() => {
                     :poster="currentItem.poster || undefined"
                     controls
                     autoplay
+                    muted
+                    loop
                     playsinline
                     :class="[
                         'max-w-full max-h-[80vh] rounded-lg shadow-2xl',

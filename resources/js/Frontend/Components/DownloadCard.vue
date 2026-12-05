@@ -114,7 +114,9 @@ const itemTitleStyle = computed(() => {
     return getHeadingStyle(sizeKey, resolvedTitleTag.value);
 });
 
-// Tamaño y líneas de la descripción corta
+// Tamaño y líneas de la descripción corta (con estilo inline explícito para prevalecer sobre la regla global `article p` de app.css)
+const resolvedDescSizeKey = computed(() => cfg.value.item_desc_size || 'sm');
+
 const descSizeClass = computed(() => {
     return {
         xs: 'text-xs',
@@ -122,7 +124,18 @@ const descSizeClass = computed(() => {
         base: 'text-base',
         lg: 'text-lg',
         xl: 'text-xl',
-    }[cfg.value.item_desc_size || 'sm'] || 'text-sm';
+    }[resolvedDescSizeKey.value] || 'text-sm';
+});
+
+const descInlineStyle = computed(() => {
+    const scale = {
+        xs: { fontSize: '0.75rem', lineHeight: '1.5' },      // 12px
+        sm: { fontSize: '0.875rem', lineHeight: '1.55' },    // 14px
+        base: { fontSize: '1rem', lineHeight: '1.6' },       // 16px
+        lg: { fontSize: '1.125rem', lineHeight: '1.6' },     // 18px
+        xl: { fontSize: '1.25rem', lineHeight: '1.55' },     // 20px
+    };
+    return scale[resolvedDescSizeKey.value] || scale.sm;
 });
 
 const descClampClass = computed(() => {
@@ -207,9 +220,10 @@ const mainButtonStyle = computed(() => {
     };
 });
 
-const badgeAccentStyle = {
-    backgroundColor: 'var(--btn-primary-bg, var(--primary-color, #10b981))',
-    color: 'var(--btn-primary-text, #ffffff)',
+// Estilo llamativo para el precio comercial usando el color primario de marca (nunca el negro de botones)
+const paidPriceBadgeStyle = {
+    background: 'linear-gradient(135deg, var(--primary-color, #10b981) 0%, #059669 100%)',
+    color: '#ffffff',
 };
 </script>
 
@@ -273,13 +287,20 @@ const badgeAccentStyle = {
                 >
                     <span
                         v-if="item.compare_at_formatted_price"
-                        class="px-2 py-1 rounded-lg text-xs font-semibold line-through bg-white/90 dark:bg-zinc-900/90 text-zinc-500 dark:text-zinc-400 shadow-sm backdrop-blur-md"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold line-through bg-white/95 dark:bg-zinc-800/95 text-rose-500 dark:text-rose-400 shadow-sm ring-1 ring-zinc-200/70 dark:ring-zinc-700/70 backdrop-blur-md tabular-nums leading-none"
                     >
                         {{ item.compare_at_formatted_price }}
                     </span>
                     <span
-                        class="px-3.5 py-1.5 rounded-xl text-sm font-extrabold tracking-tight shadow-md backdrop-blur-md"
-                        :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.85)', color: '#ffffff' }"
+                        v-if="item.is_paid"
+                        class="px-3.5 py-2 rounded-xl text-base sm:text-[17px] font-black tracking-tight tabular-nums leading-none shadow-lg shadow-emerald-600/30 ring-1 ring-white/40 group-hover:scale-105 transition-transform duration-300"
+                        :style="paidPriceBadgeStyle"
+                    >
+                        {{ item.formatted_price }}
+                    </span>
+                    <span
+                        v-else
+                        class="px-3.5 py-2 rounded-xl text-sm sm:text-base font-extrabold tracking-tight leading-none bg-emerald-50/95 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-300/80 dark:ring-emerald-700/80 shadow-md backdrop-blur-md"
                     >
                         {{ item.formatted_price }}
                     </span>
@@ -328,13 +349,20 @@ const badgeAccentStyle = {
                     >
                         <span
                             v-if="item.compare_at_formatted_price"
-                            class="text-xs sm:text-sm font-semibold text-zinc-400 dark:text-zinc-500 line-through whitespace-nowrap"
+                            class="text-xs sm:text-sm font-bold text-rose-500 dark:text-rose-400 line-through whitespace-nowrap tabular-nums"
                         >
                             {{ item.compare_at_formatted_price }}
                         </span>
                         <span
-                            class="px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold tracking-tight shadow-sm whitespace-nowrap"
-                            :style="item.is_paid ? badgeAccentStyle : { backgroundColor: 'rgba(24, 24, 27, 0.88)', color: '#ffffff' }"
+                            v-if="item.is_paid"
+                            class="px-3.5 py-2 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums leading-none shadow-md shadow-emerald-600/25 ring-1 ring-emerald-400/30 whitespace-nowrap"
+                            :style="paidPriceBadgeStyle"
+                        >
+                            {{ item.formatted_price }}
+                        </span>
+                        <span
+                            v-else
+                            class="px-3.5 py-2 rounded-xl text-sm sm:text-base font-extrabold tracking-tight leading-none bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200 dark:ring-emerald-800 shadow-2xs whitespace-nowrap"
                         >
                             {{ item.formatted_price }}
                         </span>
@@ -344,6 +372,7 @@ const badgeAccentStyle = {
                 <p
                     v-if="mostrarDescripcion && item.short_description"
                     :class="[descSizeClass, descClampClass, 'text-zinc-600 dark:text-zinc-300 leading-relaxed']"
+                    :style="descInlineStyle"
                 >
                     {{ item.short_description }}
                 </p>

@@ -8,7 +8,7 @@
  */
 import { Link, usePage, router } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
+import { esNavegacionInertia, getRutaInterna, construirRelSeo } from '@/Composables/useUrlHelpers';
 
 const props = defineProps({
     settings: { type: Object, default: () => ({}) },
@@ -241,14 +241,24 @@ function toggleSubmenuMovil(id) {
 }
 
 function getRel(item, isExternal = false) {
-    const parts = [];
-    if (isExternal || item?.target === '_blank') {
-        parts.push('noopener', 'noreferrer');
-    }
-    if (item?.is_nofollow) {
-        parts.push('nofollow');
-    }
-    return parts.length ? parts.join(' ') : undefined;
+    return construirRelSeo(item?.resolved_url, {
+        target: item?.target,
+        nofollowExplicito: Boolean(item?.is_nofollow),
+        forzarSeguridadExterna: isExternal,
+    });
+}
+
+function getBtnRel(btn) {
+    return construirRelSeo(btn?.url, {
+        target: btn?.target || '_self',
+    });
+}
+
+function getWhatsappSocialRel(url) {
+    return construirRelSeo(url, {
+        target: '_blank',
+        forzarSeguridadExterna: true,
+    });
 }
 
 const logoActualSrc = computed(() => {
@@ -701,6 +711,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                 v-else
                                 :href="btn.url || '#'"
                                 :target="btn.target || '_self'"
+                                :rel="getBtnRel(btn)"
                                 :class="['hidden md:inline-flex items-center justify-center gap-2', getButtonVariantClass(btn)]"
                                 :title="btn.text || undefined"
                                 :aria-label="(!btn.text || btn.variant === 'icon_only') ? (btn.text || btn.url) : undefined"
@@ -727,6 +738,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                             v-else
                             :href="btn.url || '#'"
                             :target="btn.target || '_self'"
+                            :rel="getBtnRel(btn)"
                             :class="[isMobilePreview ? 'inline-flex' : 'md:hidden inline-flex', 'items-center justify-center gap-1.5', getButtonVariantClass(btn, !btn.text || btn.variant === 'icon_only')]"
                             :title="btn.text || undefined"
                             :aria-label="(!btn.text || btn.variant === 'icon_only') ? (btn.text || btn.url) : undefined"
@@ -755,7 +767,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <a v-if="settings.social_links.youtube" :href="settings.social_links.youtube" target="_blank" rel="noopener" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="YouTube" aria-label="YouTube">
                             <i class="pi pi-youtube text-sm" aria-hidden="true" />
                         </a>
-                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
+                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" :rel="getWhatsappSocialRel(settings.social_links.whatsapp)" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
                             <i class="pi pi-whatsapp text-sm" aria-hidden="true" />
                         </a>
                     </div>
@@ -907,6 +919,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                             v-else
                             :href="btn.url || '#'"
                             :target="btn.target || '_self'"
+                            :rel="getBtnRel(btn)"
                             :class="['inline-flex items-center gap-2 ms-auto', getButtonVariantClass(btn)]"
                             :title="btn.text || undefined"
                         >
@@ -935,7 +948,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <a v-if="settings.social_links.youtube" :href="settings.social_links.youtube" target="_blank" rel="noopener" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="YouTube" aria-label="YouTube">
                             <i class="pi pi-youtube text-sm" aria-hidden="true" />
                         </a>
-                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
+                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" :rel="getWhatsappSocialRel(settings.social_links.whatsapp)" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
                             <i class="pi pi-whatsapp text-sm" aria-hidden="true" />
                         </a>
                     </div>
@@ -975,7 +988,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                             <a v-if="settings.social_links.youtube" :href="settings.social_links.youtube" target="_blank" rel="noopener" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="YouTube" aria-label="YouTube">
                                 <i class="pi pi-youtube text-sm" aria-hidden="true" />
                             </a>
-                            <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
+                            <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" :rel="getWhatsappSocialRel(settings.social_links.whatsapp)" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="WhatsApp" aria-label="WhatsApp">
                                 <i class="pi pi-whatsapp text-sm" aria-hidden="true" />
                             </a>
                         </div>
@@ -1027,6 +1040,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                 v-else
                                 :href="btn.url || '#'"
                                 :target="btn.target || '_self'"
+                                :rel="getBtnRel(btn)"
                                 :class="['inline-flex items-center gap-2', getButtonVariantClass(btn)]"
                                 :title="btn.text || undefined"
                             >
@@ -1184,6 +1198,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                 v-else
                                 :href="btn.url || '#'"
                                 :target="btn.target || '_self'"
+                                :rel="getBtnRel(btn)"
                                 @click="cerrarMenuMovilSuave"
                                 :class="['w-full flex items-center justify-center gap-2', getButtonVariantClass(btn)]"
                                 :title="btn.text"
@@ -1210,6 +1225,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     v-else
                                     :href="btn.url || '#'"
                                     :target="btn.target || '_self'"
+                                    :rel="getBtnRel(btn)"
                                     @click="cerrarMenuMovilSuave"
                                     :class="['inline-flex items-center justify-center', getButtonVariantClass(btn, true)]"
                                     :title="btn.text || btn.url"
@@ -1241,7 +1257,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                         <a v-if="settings.social_links.youtube" :href="settings.social_links.youtube" target="_blank" rel="noopener" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors" title="YouTube" aria-label="YouTube">
                             <i class="pi pi-youtube text-base" aria-hidden="true" />
                         </a>
-                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" rel="noopener noreferrer" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors" title="WhatsApp" aria-label="WhatsApp">
+                        <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" :rel="getWhatsappSocialRel(settings.social_links.whatsapp)" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors" title="WhatsApp" aria-label="WhatsApp">
                             <i class="pi pi-whatsapp text-base" aria-hidden="true" />
                         </a>
                     </div>
@@ -1406,6 +1422,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                     v-else
                                     :href="btn.url || '#'"
                                     :target="btn.target || '_self'"
+                                    :rel="getBtnRel(btn)"
                                     @click="cerrarMenuMovilSuave"
                                     :class="['w-full flex items-center justify-center gap-2', getButtonVariantClass(btn)]"
                                     :title="btn.text"
@@ -1432,6 +1449,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                                         v-else
                                         :href="btn.url || '#'"
                                         :target="btn.target || '_self'"
+                                        :rel="getBtnRel(btn)"
                                         @click="cerrarMenuMovilSuave"
                                         :class="['inline-flex items-center justify-center', getButtonVariantClass(btn, true)]"
                                         :title="btn.text || btn.url"
@@ -1460,7 +1478,7 @@ function getButtonVariantClass(btn, isIconOnly = false) {
                             <a v-if="settings.social_links.youtube" :href="settings.social_links.youtube" target="_blank" rel="noopener" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500" title="YouTube" aria-label="YouTube">
                                 <i class="pi pi-youtube text-base" aria-hidden="true" />
                             </a>
-                            <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" rel="noopener noreferrer" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500" title="WhatsApp" aria-label="WhatsApp">
+                            <a v-if="settings.social_links.whatsapp" :href="settings.social_links.whatsapp" target="_blank" :rel="getWhatsappSocialRel(settings.social_links.whatsapp)" @click="cerrarMenuMovilSuave" class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-emerald-500" title="WhatsApp" aria-label="WhatsApp">
                                 <i class="pi pi-whatsapp text-base" aria-hidden="true" />
                             </a>
                         </div>

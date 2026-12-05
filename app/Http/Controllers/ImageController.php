@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\MediaImageService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -33,7 +34,23 @@ class ImageController extends Controller
             'f'   => $request->input('f', 'webp'),
         ];
 
-        $variant = $this->imageService->getOrGenerateVariant($src, $options);
+        // Aplicar límite estricto de CPU únicamente cuando la variante NO existe aún en caché de disco (MISS),
+        // permitiendo que las variantes cacheadas (HIT) se sirvan sin penalizar a Googlebot-Image ni galerías.
+        $guardCpuGeneration = static function () use ($request): void {
+            $maxGenerations = max(1, (int) config('cms.media_render.max_generations_per_minute', 90));
+            $limiterKey = 'media-render-miss:' . ($request->ip() ?: '0.0.0.0');
+
+            if (RateLimiter::tooManyAttempts($limiterKey, $maxGenerations)) {
+                $retryAfter = max(1, RateLimiter::availableIn($limiterKey));
+                abort(429, 'Demasiadas transformaciones de imagen simultáneas.', [
+                    'Retry-After' => (string) $retryAfter,
+                ]);
+            }
+
+            RateLimiter::hit($limiterKey, 60);
+        };
+
+        $variant = $this->imageService->getOrGenerateVariant($src, $options, $guardCpuGeneration);
 
         if (!$variant || !file_exists($variant['path'])) {
             abort(404, 'Imagen no encontrada');

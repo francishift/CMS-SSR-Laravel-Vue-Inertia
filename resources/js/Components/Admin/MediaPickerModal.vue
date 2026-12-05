@@ -20,9 +20,11 @@ const props = defineProps({
     visible: { type: Boolean, required: true },
     /** Filtrar por tipo: 'image', 'video' o null para todos */
     filtroTipoInicial: { type: String, default: null },
+    /** Permitir seleccionar varios archivos a la vez desde la biblioteca */
+    multiple: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:visible', 'seleccionar']);
+const emit = defineEmits(['update:visible', 'seleccionar', 'seleccionar-multiple']);
 
 const toast = useToast();
 const confirm = useConfirm();
@@ -39,6 +41,7 @@ const pagina = ref(1);
 const ultimaPagina = ref(1);
 const totalItems = ref(0);
 const medioPreview = ref(null);
+const seleccionadosMultiples = ref([]);
 
 const opcionesTipo = [
     { label: 'Todos los tipos', value: 'all' },
@@ -285,28 +288,80 @@ function buscarConDebounce() {
 watch([filtroTipo, filtroColeccion], () => cargarBiblioteca(true));
 
 // ─── Selección ────────────────────────────────────────
+function indiceSeleccionMultiple(medio) {
+    if (!medio) return -1;
+    return seleccionadosMultiples.value.findIndex(m => m.id === medio.id);
+}
+
+function toggleSeleccionMultiple(medio) {
+    if (!medio) return;
+    const idx = indiceSeleccionMultiple(medio);
+    if (idx >= 0) {
+        seleccionadosMultiples.value.splice(idx, 1);
+    } else {
+        seleccionadosMultiples.value.push(medio);
+    }
+}
+
+function limpiarSeleccionMultiple() {
+    seleccionadosMultiples.value = [];
+}
+
+function confirmarSeleccionMultiple() {
+    const lista = seleccionadosMultiples.value.length > 0
+        ? seleccionadosMultiples.value
+        : (medioPreview.value ? [medioPreview.value] : []);
+    if (!lista.length) return;
+
+    emit('seleccionar-multiple', lista.map(m => ({
+        url: m.url,
+        alt_text: m.alt_text || '',
+        title: m.title || '',
+        is_video: Boolean(m.is_video),
+    })));
+    emit('update:visible', false);
+    seleccionadosMultiples.value = [];
+    medioPreview.value = null;
+}
+
 function previewMedio(medio) {
     // Cancelar edición de nombre si estaba activa
     editandoNombre.value = false;
     medioPreview.value = medio;
+    if (props.multiple) {
+        toggleSeleccionMultiple(medio);
+    }
 }
 
 function confirmarSeleccion() {
+    if (props.multiple) {
+        confirmarSeleccionMultiple();
+        return;
+    }
     if (!medioPreview.value) return;
     emit('seleccionar', {
         url: medioPreview.value.url,
         alt_text: medioPreview.value.alt_text || '',
         title: medioPreview.value.title || '',
+        is_video: Boolean(medioPreview.value.is_video),
     });
     emit('update:visible', false);
     medioPreview.value = null;
 }
 
 function seleccionRapida(medio) {
+    if (props.multiple) {
+        if (indiceSeleccionMultiple(medio) === -1) {
+            seleccionadosMultiples.value.push(medio);
+        }
+        confirmarSeleccionMultiple();
+        return;
+    }
     emit('seleccionar', {
         url: medio.url,
         alt_text: medio.alt_text || '',
         title: medio.title || '',
+        is_video: Boolean(medio.is_video),
     });
     emit('update:visible', false);
 }
@@ -352,6 +407,12 @@ async function subirArchivo(archivos) {
             });
 
             if (res.data?.success) {
+                if (props.multiple && res.data.media) {
+                    const subido = res.data.media;
+                    if (!seleccionadosMultiples.value.some(m => m.id === subido.id)) {
+                        seleccionadosMultiples.value.push(subido);
+                    }
+                }
                 toast.add({ severity: 'success', summary: 'Subido', detail: `${file.name} subido y optimizado correctamente.`, life: 3000 });
                 await cargarBiblioteca(true);
                 pestana.value = 'biblioteca';
@@ -486,6 +547,7 @@ function getBadgeClass(ext) {
 watch(() => props.visible, (val) => {
     if (val) {
         medioPreview.value = null;
+        seleccionadosMultiples.value = [];
         editandoNombre.value = false;
         filtroTipo.value = props.filtroTipoInicial || '';
         filtroColeccion.value = '';
@@ -652,13 +714,25 @@ watch(() => props.visible, (val) => {
                             @dblclick="seleccionRapida(medio)"
                             :class="[
                                 'group relative rounded-xl border overflow-hidden cursor-pointer transition-all flex flex-col bg-white dark:bg-zinc-900',
-                                medioPreview?.id === medio.id
+                                (multiple ? indiceSeleccionMultiple(medio) >= 0 : medioPreview?.id === medio.id)
                                     ? 'border-emerald-500 ring-2 ring-emerald-500/30 shadow-md'
                                     : 'border-zinc-200 dark:border-zinc-800 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-sm',
                             ]"
                         >
                             <!-- Miniatura (Imagen o Fotograma Inicial de Vídeo) -->
                             <div class="aspect-4/3 bg-zinc-100 dark:bg-zinc-950 flex items-center justify-center overflow-hidden relative">
+                                <!-- Indicador numerado en modo selección múltiple -->
+                                <span
+                                    v-if="multiple"
+                                    :class="[
+                                        'absolute bottom-1.5 left-1.5 z-20 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center transition-all shadow-sm border',
+                                        indiceSeleccionMultiple(medio) >= 0
+                                            ? 'bg-emerald-500 text-white border-emerald-400 scale-105'
+                                            : 'bg-white/85 dark:bg-zinc-900/85 text-transparent border-zinc-300 dark:border-zinc-600 group-hover:border-emerald-400',
+                                    ]"
+                                >
+                                    {{ indiceSeleccionMultiple(medio) >= 0 ? indiceSeleccionMultiple(medio) + 1 : '' }}
+                                </span>
                                 <!-- Badge de Colección -->
                                 <span
                                     v-if="medio.collection"
@@ -720,6 +794,42 @@ watch(() => props.visible, (val) => {
                             size="small"
                             :loading="cargando"
                             @click="cargarMas"
+                        />
+                    </div>
+                </div>
+
+                <!-- Barra inferior fija de confirmación en modo selección múltiple -->
+                <div
+                    v-if="multiple"
+                    class="px-4 py-2.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-2"
+                >
+                    <div class="text-xs text-zinc-600 dark:text-zinc-300 font-medium">
+                        <template v-if="seleccionadosMultiples.length > 0">
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ seleccionadosMultiples.length }}</span>
+                            archivo(s) seleccionado(s) en orden
+                        </template>
+                        <span v-else class="text-zinc-400">
+                            Haz clic sobre varias imágenes o vídeos para añadirlos de una vez
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <Button
+                            v-if="seleccionadosMultiples.length > 0"
+                            type="button"
+                            label="Limpiar"
+                            severity="secondary"
+                            text
+                            size="small"
+                            @click="limpiarSeleccionMultiple"
+                        />
+                        <Button
+                            type="button"
+                            icon="pi pi-check"
+                            :label="seleccionadosMultiples.length > 0 ? `Añadir seleccionados (${seleccionadosMultiples.length})` : 'Añadir seleccionados'"
+                            severity="success"
+                            size="small"
+                            :disabled="seleccionadosMultiples.length === 0"
+                            @click="confirmarSeleccionMultiple"
                         />
                     </div>
                 </div>
@@ -903,7 +1013,7 @@ watch(() => props.visible, (val) => {
                 <div class="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
                     <Button
                         icon="pi pi-check"
-                        label="Usar Este Archivo"
+                        :label="multiple && seleccionadosMultiples.length > 1 ? `Añadir ${seleccionadosMultiples.length} archivos` : 'Usar Este Archivo'"
                         severity="success"
                         size="small"
                         class="w-full"

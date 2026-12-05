@@ -8,7 +8,7 @@
  */
 import { usePage, Link, Head } from '@inertiajs/vue3';
 import { computed, onMounted } from 'vue';
-import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
+import { esNavegacionInertia, getRutaInterna, construirRelSeo } from '@/Composables/useUrlHelpers';
 import { useCookieConsent } from '@/Composables/useCookieConsent';
 
 const page = usePage();
@@ -85,6 +85,7 @@ onMounted(() => {
                                     v-else
                                     :href="item.resolved_url"
                                     :target="item.target || '_blank'"
+                                    :rel="construirRelSeo(item.resolved_url, { target: item.target || '_blank', nofollowExplicito: Boolean(item.is_nofollow), forzarSeguridadExterna: true })"
                                     class="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors inline-flex items-center gap-1.5"
                                 >
                                     <i v-if="item.icon" :class="item.icon" class="text-xs shrink-0" />
@@ -129,6 +130,7 @@ onMounted(() => {
                                     v-else
                                     :href="item.resolved_url"
                                     :target="item.target || '_blank'"
+                                    :rel="construirRelSeo(item.resolved_url, { target: item.target || '_blank', nofollowExplicito: Boolean(item.is_nofollow), forzarSeguridadExterna: true })"
                                     class="text-sm text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors inline-flex items-center gap-1.5"
                                 >
                                     <i v-if="item.icon" :class="item.icon" class="text-xs" />

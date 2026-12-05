@@ -6,7 +6,7 @@
  */
 import { computed, inject, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { esNavegacionInertia, getRutaInterna } from '@/Composables/useUrlHelpers';
+import { esNavegacionInertia, getRutaInterna, construirRelSeo } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import {
     resolveResponsiveAlignment,
@@ -53,14 +53,11 @@ const menuItems = computed(() => {
 });
 
 function getRel(item, isExternal = false) {
-    const parts = [];
-    if (isExternal || item?.target === '_blank') {
-        parts.push('noopener', 'noreferrer');
-    }
-    if (item?.is_nofollow) {
-        parts.push('nofollow');
-    }
-    return parts.length ? parts.join(' ') : undefined;
+    return construirRelSeo(item?.resolved_url, {
+        target: item?.target,
+        nofollowExplicito: Boolean(item?.is_nofollow),
+        forzarSeguridadExterna: isExternal,
+    });
 }
 
 const isVertical = computed(() => props.content?.orientation === 'vertical');

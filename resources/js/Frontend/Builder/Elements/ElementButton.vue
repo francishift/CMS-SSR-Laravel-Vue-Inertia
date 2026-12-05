@@ -8,7 +8,7 @@
 import { computed, inject, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useSanitize, sanitizeInlineCss } from '@/Composables/useSanitize';
-import { esNavegacionInertia } from '@/Composables/useUrlHelpers';
+import { esNavegacionInertia, construirRelSeo } from '@/Composables/useUrlHelpers';
 import { useElementAnimation } from '@/Composables/useElementAnimation';
 import { resolveResponsiveAlignment, getButtonAlignmentClasses } from '@/Utils/alignmentUtils';
 
@@ -51,6 +51,10 @@ const icon = computed(() => props.content?.icon || '');
 const iconPosition = computed(() => props.content?.icon_position || 'left');
 
 const esSpa = computed(() => esNavegacionInertia(url.value, target.value));
+const computedRel = computed(() => construirRelSeo(url.value, {
+    target: target.value,
+    nofollowExplicito: Boolean(props.content?.rel_nofollow),
+}));
 
 // Alineación responsiva del contenedor y ancho adaptativo del botón (soporta cambio a 100% en móvil)
 const buttonAlignment = computed(() => {
@@ -152,13 +156,13 @@ const marginBottomClass = computed(() => {
     >
         <component :is="'style'" v-if="customCss" v-html="customCss" />
 
-        <Link v-if="esSpa" :href="url" :class="buttonClasses" :style="buttonInlineStyle">
+        <Link v-if="esSpa" :href="url" :rel="computedRel" :class="buttonClasses" :style="buttonInlineStyle">
             <i v-if="icon && iconPosition === 'left'" :class="[icon, 'shrink-0']" />
             <span v-html="sanitize(label)" />
             <i v-if="icon && iconPosition === 'right'" :class="[icon, 'shrink-0']" />
         </Link>
 
-        <a v-else :href="url" :target="target" :rel="target === '_blank' ? 'noopener noreferrer' : undefined" :class="buttonClasses" :style="buttonInlineStyle">
+        <a v-else :href="url" :target="target" :rel="computedRel" :class="buttonClasses" :style="buttonInlineStyle">
             <i v-if="icon && iconPosition === 'left'" :class="[icon, 'shrink-0']" />
             <span v-html="sanitize(label)" />
             <i v-if="icon && iconPosition === 'right'" :class="[icon, 'shrink-0']" />

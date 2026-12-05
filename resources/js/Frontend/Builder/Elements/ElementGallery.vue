@@ -16,7 +16,7 @@
  */
 import ResponsiveImage from '@/Frontend/Components/ResponsiveImage.vue';
 import GalleryLightbox from '@/Frontend/Components/GalleryLightbox.vue';
-import { computed, inject, ref, watch, onMounted, onUnmounted } from 'vue';
+import { computed, inject, ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { sanitizeInlineCss } from '@/Composables/useSanitize';
 import {
     resolveResponsiveAlignment,
@@ -159,6 +159,13 @@ const layoutMode = computed(() => props.content?.layout || 'grid');
 
 // --- Estado interactivo para modo Escaparate UI (Showcase) ---
 const activeShowcaseIdx = ref(0);
+const showcaseStageRef = ref(null);
+const showcaseVideoRef = ref(null);
+const showcaseInViewport = ref(false);
+const showcaseVideoPausedByUser = ref(false);
+const showcaseVideoPlaying = ref(false);
+let showcaseObserver = null;
+
 watch(filteredItems, (list) => {
     if (!Array.isArray(list) || activeShowcaseIdx.value >= list.length) {
         activeShowcaseIdx.value = 0;
@@ -170,6 +177,77 @@ const currentShowcaseItem = computed(() => {
     if (!list || !list.length) return null;
     const idx = Math.max(0, Math.min(activeShowcaseIdx.value, list.length - 1));
     return list[idx] || list[0];
+});
+
+function syncShowcaseVideoPlayback() {
+    const el = showcaseVideoRef.value;
+    if (!el) return;
+
+    const item = currentShowcaseItem.value;
+    const isVid = Boolean(item && (item.type === 'video' || /\.(mp4|webm|mov)$/i.test(String(item.src || '').split('?')[0].split('#')[0])));
+    const shouldPlay =
+        showcaseInViewport.value &&
+        !lightboxOpen.value &&
+        !showcaseVideoPausedByUser.value &&
+        isVid;
+
+    if (shouldPlay) {
+        el.muted = true;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+        }
+    } else {
+        try {
+            el.pause();
+        } catch (_) {}
+    }
+}
+
+function toggleShowcaseVideoPlay() {
+    const el = showcaseVideoRef.value;
+    if (!el) return;
+    if (el.paused) {
+        showcaseVideoPausedByUser.value = false;
+        el.muted = true;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+        }
+    } else {
+        showcaseVideoPausedByUser.value = true;
+        try {
+            el.pause();
+        } catch (_) {}
+    }
+}
+
+function attachShowcaseObserver(targetEl) {
+    if (showcaseObserver) {
+        showcaseObserver.disconnect();
+        showcaseObserver = null;
+    }
+    if (!targetEl || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+        return;
+    }
+    showcaseObserver = new IntersectionObserver(
+        ([entry]) => {
+            showcaseInViewport.value = Boolean(entry?.isIntersecting);
+            syncShowcaseVideoPlayback();
+        },
+        { threshold: 0.2 }
+    );
+    showcaseObserver.observe(targetEl);
+}
+
+watch(showcaseStageRef, (el) => {
+    attachShowcaseObserver(el);
+});
+
+watch(currentShowcaseItem, () => {
+    showcaseVideoPausedByUser.value = false;
+    showcaseVideoPlaying.value = false;
+    nextTick(() => syncShowcaseVideoPlayback());
 });
 
 const showcaseImageStyle = computed(() => {
@@ -369,6 +447,10 @@ onMounted(() => {
         });
         carruselResizeObserver.observe(carruselContenedorRef.value);
     }
+
+    if (showcaseStageRef.value) {
+        attachShowcaseObserver(showcaseStageRef.value);
+    }
 });
 
 onUnmounted(() => {
@@ -379,6 +461,10 @@ onUnmounted(() => {
     if (carruselResizeObserver) {
         carruselResizeObserver.disconnect();
         carruselResizeObserver = null;
+    }
+    if (showcaseObserver) {
+        showcaseObserver.disconnect();
+        showcaseObserver = null;
     }
 });
 
@@ -682,18 +768,23 @@ function openLightbox(idx) {
 
 function closeLightbox() {
     lightboxOpen.value = false;
+    nextTick(() => syncShowcaseVideoPlayback());
 }
+
+watch(lightboxOpen, () => {
+    nextTick(() => syncShowcaseVideoPlayback());
+});
 
 // --- Detección de tipo de item (imagen o vídeo) ---
 function isVideoItem(item) {
     if (item.type === 'video') return true;
     if (!item.src) return false;
-    const ext = item.src.split('?')[0].split('.').pop()?.toLowerCase();
+    const ext = item.src.split('?')[0].split('#')[0].split('.').pop()?.toLowerCase();
     return ['mp4', 'webm', 'mov'].includes(ext);
 }
 
 // --- Normalización de URL de vídeo ---
-function normalizeVideoSrc(src) {
+function normalizeVideoSrc(src, withFirstFrame = true) {
     if (!src) return '';
     let normalized = src;
     if (!normalized.startsWith('http://') && !normalized.startsWith('https://') && !normalized.startsWith('/')) {
@@ -701,8 +792,8 @@ function normalizeVideoSrc(src) {
             normalized = '/' + normalized;
         }
     }
-    // Añadir fragmento para primer fotograma si no lo tiene
-    if (!normalized.includes('#t=')) {
+    // Añadir fragmento para primer fotograma solo cuando se desea previsualización estática sin autoplay
+    if (withFirstFrame && !normalized.includes('#t=')) {
         return `${normalized}#t=0.001`;
     }
     return normalized;
@@ -755,20 +846,23 @@ function normalizeVideoSrc(src) {
             </button>
         </nav>
 
-        <!-- Layout SHOWCASE (Escaparate UI / Capturas de Software con Zoom y Miniaturas) -->
+        <!-- Layout SHOWCASE (Escaparate UI / Capturas y Vídeos Inline con Zoom y Miniaturas) -->
         <div
             v-if="layoutMode === 'showcase' && currentShowcaseItem"
             class="w-full space-y-3"
             role="group"
             aria-label="Escaparate de capturas del recurso"
         >
-            <figure class="m-0 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-gradient-to-b from-zinc-50 via-zinc-100/70 to-zinc-100 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 overflow-hidden shadow-xs">
+            <figure
+                ref="showcaseStageRef"
+                class="m-0 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-gradient-to-b from-zinc-50 via-zinc-100/70 to-zinc-100 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 overflow-hidden shadow-xs"
+            >
                 <!-- Escenario principal con cuadrícula sutil de fondo -->
                 <div
                     class="group/showcase relative flex items-center justify-center p-4 sm:p-7 min-h-[220px] select-none"
-                    :class="[lightboxEnabled ? 'cursor-zoom-in' : '']"
+                    :class="[lightboxEnabled && !isVideoItem(currentShowcaseItem) ? 'cursor-zoom-in' : '']"
                     style="background-image: radial-gradient(rgba(113, 113, 122, 0.16) 1px, transparent 1px); background-size: 18px 18px;"
-                    @click="openLightbox(activeShowcaseIdx)"
+                    @click="!isVideoItem(currentShowcaseItem) && openLightbox(activeShowcaseIdx)"
                 >
                     <ResponsiveImage
                         v-if="!isVideoItem(currentShowcaseItem)"
@@ -790,15 +884,21 @@ function normalizeVideoSrc(src) {
 
                     <video
                         v-else
+                        ref="showcaseVideoRef"
                         :key="currentShowcaseItem.src"
-                        :src="normalizeVideoSrc(currentShowcaseItem.src)"
+                        :src="normalizeVideoSrc(currentShowcaseItem.src, false)"
                         :poster="currentShowcaseItem.poster || undefined"
-                        controls
+                        muted
+                        loop
                         playsinline
                         preload="metadata"
-                        class="gallery-showcase-img mx-auto block rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10"
+                        class="gallery-showcase-img mx-auto block rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 cursor-pointer"
                         :style="showcaseImageStyle"
-                        @click.stop
+                        @loadeddata="syncShowcaseVideoPlayback"
+                        @canplay="syncShowcaseVideoPlayback"
+                        @play="showcaseVideoPlaying = true"
+                        @pause="showcaseVideoPlaying = false"
+                        @click.stop="toggleShowcaseVideoPlay"
                     />
 
                     <!-- Flechas de navegación rápida cuando hay múltiples capturas -->
@@ -821,7 +921,7 @@ function normalizeVideoSrc(src) {
                         </button>
                     </template>
 
-                    <!-- Píldora táctil para ampliar a resolución completa (visible en móvil y escritorio) -->
+                    <!-- Píldoras de acción sobre imagen o vídeo inline -->
                     <button
                         v-if="lightboxEnabled && !isVideoItem(currentShowcaseItem)"
                         type="button"
@@ -831,6 +931,31 @@ function normalizeVideoSrc(src) {
                         <i class="pi pi-search-plus text-[11px]" />
                         <span>Ampliar captura</span>
                     </button>
+
+                    <div
+                        v-else-if="isVideoItem(currentShowcaseItem)"
+                        class="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5"
+                    >
+                        <button
+                            type="button"
+                            :aria-label="showcaseVideoPlaying ? 'Pausar vídeo' : 'Reproducir vídeo'"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900/80 dark:bg-zinc-950/85 hover:bg-zinc-900 text-white text-[11px] font-semibold backdrop-blur-md shadow-md transition-all cursor-pointer border border-white/15"
+                            @click.stop="toggleShowcaseVideoPlay"
+                        >
+                            <i :class="[showcaseVideoPlaying ? 'pi pi-pause' : 'pi pi-play', 'text-[10px]']" />
+                            <span>{{ showcaseVideoPlaying ? 'Pausar' : 'Reproducir' }}</span>
+                        </button>
+                        <button
+                            v-if="lightboxEnabled"
+                            type="button"
+                            aria-label="Ampliar vídeo"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900/80 dark:bg-zinc-950/85 hover:bg-zinc-900 text-white text-[11px] font-semibold backdrop-blur-md shadow-md transition-all cursor-pointer border border-white/15"
+                            @click.stop="openLightbox(activeShowcaseIdx)"
+                        >
+                            <i class="pi pi-window-maximize text-[10px]" />
+                            <span>Ampliar</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Barra inferior con pie descriptivo y contador -->
@@ -878,8 +1003,19 @@ function normalizeVideoSrc(src) {
                         loading="lazy"
                         class="w-full h-full object-contain rounded-lg"
                     />
-                    <div v-else class="w-full h-full flex items-center justify-center text-zinc-500">
-                        <i class="pi pi-video text-sm" />
+                    <div v-else class="relative w-full h-full rounded-lg overflow-hidden bg-zinc-950 flex items-center justify-center">
+                        <video
+                            :src="normalizeVideoSrc(thumb.src, true)"
+                            muted
+                            playsinline
+                            preload="metadata"
+                            class="w-full h-full object-cover opacity-85"
+                        />
+                        <span class="absolute inset-0 flex items-center justify-center bg-black/25">
+                            <span class="w-6 h-6 rounded-full bg-white/90 dark:bg-zinc-900/90 text-zinc-900 dark:text-emerald-400 flex items-center justify-center shadow-xs">
+                                <i class="pi pi-play text-[9px] ml-0.5" />
+                            </span>
+                        </span>
                     </div>
                 </button>
             </div>
